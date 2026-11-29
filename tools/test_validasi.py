@@ -48,8 +48,8 @@ def tanya_sama_gambar(beda):
 jalan("pertanyaan sama, gambar beda", tanya_sama_gambar(True), 0, "0 galat")
 jalan("pertanyaan dan gambar sama", tanya_sama_gambar(False), 1, "pertanyaan sama persis")
 jalan("id sama dengan p01", lambda p: (ganti_topik(p), s(p,1).update(id="p01-001")), 1, "id p01-001")
-jalan("galat skema", lambda p: (ganti_topik(p), s(p,14).update(kunci="C")), 1, "GALAT")
-jalan("bobot TKP ganda", lambda p: (ganti_topik(p), s(p,14)["bobot"].update(A=5)), 1, "bobot TKP harus")
+jalan("galat skema", lambda p: (ganti_topik(p), s(p,21).update(kunci="C")), 1, "GALAT")
+jalan("bobot TKP ganda", lambda p: (ganti_topik(p), s(p,21)["bobot"].update(A=5)), 1, "bobot TKP harus")
 jalan("opsi tak dijelaskan", lambda p: (ganti_topik(p), s(p,1)["pembahasan"]["opsi"].pop("A")), 1, "belum menjelaskan opsi A")
 jalan("pembahasan pendek", lambda p: (ganti_topik(p), s(p,1)["pembahasan"].update(inti="Pendek.", opsi={h:"x" for h in "ABCE"}), s(p,1)["pembahasan"].pop("konsep")), 1, "minimal 150")
 jalan("opsi beda simbol tidak kembar", lambda p: (ganti_topik(p), s(p,7)["opsi"].update(A="x > y", B="x < y")), 0, "0 galat")
@@ -59,14 +59,14 @@ def panjangkan_terbaik(p):
         if q["kategori"] == "TIU":
             terbaik = q.get("kunci")
             q["opsi"][terbaik] = q["opsi"][terbaik] + " " + "x" * 300
-jalan("jawaban selalu opsi terpanjang", panjangkan_terbaik, 0, "opsi terpanjang di 7 dari 7")
+jalan("jawaban selalu opsi terpanjang", panjangkan_terbaik, 0, "opsi terpanjang di 12 dari 12")
 def bobot4_terpanjang(p):
     # Pola yang lolos cek "terpanjang": opsi bobot 4 dibuat terpanjang dan bobot 5 terpanjang ke-2.
-    # Cek ini butuh minimal 10 soal per subtes, jadi soal TKP p01 digandakan dulu.
+    # Cek ini butuh minimal 10 soal per subtes; soal TKP p01 tetap digandakan agar tidak bergantung pada ambang itu.
     ganti_topik(p)
     tkp = [q for q in p["soal"] if q["kategori"] == "TKP"]
     for i, q in enumerate(tkp[:4]):
-        b = copy.deepcopy(q); b["nomor"] = len(p["soal"]) + 1; b["id"] = f"p99-{b['nomor']:03d}"
+        b = copy.deepcopy(q); b["nomor"] = len(p["soal"]) + 1; b["id"] = f"p99-{900 + i:03d}"  # id bebas bentrok (id ≠ nomor)
         b["topik"] += f" salinan {i}"; b["pertanyaan"] += f" (salinan {i})"; p["soal"].append(b)
     for q in p["soal"]:
         if q["kategori"] == "TKP":
@@ -74,8 +74,8 @@ def bobot4_terpanjang(p):
             h5 = next(h for h, v in q["bobot"].items() if v == 5)
             q["opsi"][h4] += " " + "y" * 400
             q["opsi"][h5] += " " + "y" * 300
-jalan("bobot 4 TKP selalu terpanjang", bobot4_terpanjang, 0, "opsi bobot 4 adalah opsi terpanjang ke-1 di 11 dari 11")
-jalan("bobot 5 TKP selalu terpanjang ke-2", bobot4_terpanjang, 0, "jawaban terbaik adalah opsi terpanjang ke-2 di 11 dari 11")
+jalan("bobot 4 TKP selalu terpanjang", bobot4_terpanjang, 0, "opsi bobot 4 adalah opsi terpanjang ke-1 di 14 dari 14")
+jalan("bobot 5 TKP selalu terpanjang ke-2", bobot4_terpanjang, 0, "jawaban terbaik adalah opsi terpanjang ke-2 di 14 dari 14")
 jalan("opsi kembar", lambda p: (ganti_topik(p), s(p,1)["opsi"].update(B=s(p,1)["opsi"]["A"])), 1, "teks opsi yang sama")
 jalan("nomor loncat", lambda p: (ganti_topik(p), s(p,20).update(nomor=21)), 1, "berurutan")
 jalan("urutan subtes", lambda p: (ganti_topik(p), p["soal"].insert(0, p["soal"].pop(13)), [q.update(nomor=i+1) for i,q in enumerate(p["soal"])]), 1, "urutan soal")
@@ -110,7 +110,7 @@ jalan_folder("folder: paket unik lolos", {"p99.json": paket(ganti_topik)}, 0, "1
 jalan_folder("folder: file lama tanpa skema dilewati",
              {"p99.json": paket(ganti_topik), "lama.json": {"meta": {}, "soal": []}}, 0, "1 paket diperiksa (p99.json)")
 jalan_folder("folder: paket rusak ikut diperiksa",
-             {"p99.json": paket(lambda p: (ganti_topik(p), s(p,14).update(kunci="C")))}, 1, "GALAT")
+             {"p99.json": paket(lambda p: (ganti_topik(p), s(p,21).update(kunci="C")))}, 1, "GALAT")
 jalan_folder("folder: JSON rusak", {"p99.json": "{bukan json"}, 1, "JSON rusak")
 jalan_folder("folder kosong", {}, 1, "tidak berisi file .json")
 

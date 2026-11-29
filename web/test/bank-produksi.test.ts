@@ -7,5 +7,5 @@ import { ambilSoalUjian } from '@/lib/soal';
 test('produksi tanpa sumber privat: soal berbayar tidak dibaca dari repo', async () => {
   assert.equal(process.env.NODE_ENV, 'production');
   assert.equal(await ambilSoalUjian('p02'), null);
-  assert.equal((await ambilSoalUjian('p01'))?.length, 20);
+  assert.equal((await ambilSoalUjian('p01'))?.length, 30);
 });

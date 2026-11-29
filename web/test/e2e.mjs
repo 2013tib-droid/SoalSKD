@@ -71,7 +71,7 @@ const timer = page.getByRole('timer');
 await timer.waitFor();
 cek('timer selalu terlihat', await timer.isVisible());
 await page.waitForFunction(() => document.querySelector('[role=timer]')?.getAttribute('aria-label')?.startsWith('Sisa waktu'));
-cek('timer berjalan dengan durasi 20 menit (paket mini)', /Sisa waktu 00:(19|20):\d\d/.test(await timer.getAttribute('aria-label')));
+cek('timer berjalan dengan durasi 30 menit (paket mini)', /Sisa waktu 00:(29|30):\d\d/.test(await timer.getAttribute('aria-label')));
 await page.getByRole('radio').first().click();
 cek('memilih jawaban → radio tercentang', (await page.getByRole('radio', { checked: true }).count()) === 1);
 await page.getByRole('button', { name: /Berikutnya/ }).click();
@@ -87,7 +87,7 @@ await page.getByRole('timer').waitFor();
 await page.waitForTimeout(300);
 cek('setelah muat ulang jawaban tetap ada', (await page.getByRole('radio', { checked: true }).count()) === 1);
 
-// Peringatan waktu: sisa 40 detik (di bawah ambang kritis 5% dari 20 menit = 60 detik).
+// Peringatan waktu: sisa 40 detik (di bawah ambang kritis 5% dari 30 menit = 1,5 menit, dibulatkan 2 menit).
 await page.evaluate(() => {
   const r = JSON.parse(localStorage.getItem('soalskd:ujian:p01'));
   r.berakhirPada = Date.now() + 40_000;

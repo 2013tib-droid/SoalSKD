@@ -10,7 +10,7 @@ dulu sebelum membuat soal atau ebook.
   sekitar **satu bulan** (dicatat 6 November 2026).
 - Pemilik repo sudah PNS. Produk ini **untuk dijual**, bukan untuk belajar
   sendiri.
-- Paket contoh sudah ada: `bank/p01.json` (20 soal; arsip Markdown di `bank/premium-01.md`). Format dan
+- Paket contoh sudah ada: `bank/p01.json` (30 soal sejak 2026-11-28; arsip Markdown 20 soal versi lama di `bank/premium-01.md`). Format dan
   kualitasnya menjadi standar acuan.
 
 ## Bentuk produk (usulan, belum final)

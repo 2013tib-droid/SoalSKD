@@ -58,7 +58,7 @@ test('katalog: daftar paket dan judul tanpa membaca soal berbayar', async () => 
 
 test('soal gratis untuk ujian tidak membawa kunci/bobot/pembahasan', async () => {
   const s = await ambilSoalUjian('p01');
-  assert.ok(s && s.length === 20);
+  assert.ok(s && s.length === 30);
   for (const x of s) {
     assert.deepEqual(Object.keys(x).sort(), ['gambar', 'id', 'kategori', 'opsi', 'pertanyaan']);
   }
