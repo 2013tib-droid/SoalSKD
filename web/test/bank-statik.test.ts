@@ -10,5 +10,5 @@ test('STATIK=1: paket berbayar tidak dimuat; paket gratis tetap', async () => {
     assert.equal(await ambilSoalUjian(p), null, p);
     assert.equal(await ambilSoalPembahasan(p), null, p);
   }
-  assert.equal((await ambilSoalUjian('p01'))?.length, 20);
+  assert.equal((await ambilSoalUjian('p01'))?.length, 30);
 });

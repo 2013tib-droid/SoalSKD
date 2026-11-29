@@ -15,7 +15,7 @@ Status per 2026-11-24. Area `web/`, `bank/`, `schema/`, dan `tools/` dipegang se
 | Legal | Kebijakan Privasi dan Syarat & Ketentuan dari Markdown + config, ditautkan dari footer landing, /try-out, /daftar, /aktivasi, /akun; inventaris data di `docs/data-pribadi.md` | `/privasi`, `/syarat` |
 | Ebook | Pembuat PDF dari `bank/*.json` (dikerjakan sesi ebook); unduhan pembeli lewat kartu "Ebook PDF Edisi N" di /try-out → `unduhEbook({ edisi })` → signed URL 10 menit dari Storage privat `ebook/edisi-1.pdf` (Bundel 1) atau `ebook/edisi-2.pdf` (Bundel 2); build + unggah `tools/unggah-ebook.sh <bucket> <edisi>` | `ebook/`, `/try-out` |
 
-Paket di `bank/`: `p01` gratis (20 dari 110 soal); Bundel 1 = `p02`–`p04`, Bundel 2 = `p05`–`p07` (110 soal masing-masing, dijual terpisah, Rp9.900 per bundel). Semuanya masih berstatus `draf`; validator 0 galat (satu peringatan: p01 belum penuh).
+Paket di `bank/`: `p01` gratis (30 dari 110 soal: TWK 8, TIU 12 termasuk 4 figural, TKP 10; sejak 2026-11-28); Bundel 1 = `p02`–`p04`, Bundel 2 = `p05`–`p07` (110 soal masing-masing, dijual terpisah, Rp9.900 per bundel). Semuanya masih berstatus `draf`; validator 0 galat (satu peringatan: p01 belum penuh).
 
 ## Deploy dev (sementara)
 

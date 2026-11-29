@@ -5,11 +5,11 @@
       "id": "p01",
       "judul": "Paket 01",
       "status": "draf",
-      "jumlahSoal": 20,
+      "jumlahSoal": 30,
       "perSubtes": {
-        "TWK": 6,
-        "TIU": 7,
-        "TKP": 7
+        "TWK": 8,
+        "TIU": 12,
+        "TKP": 10
       }
     },
     {

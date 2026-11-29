@@ -437,6 +437,19 @@ def gb_tumpang(s):  # (pusat, jari, segitiga, titik)
             + f'<circle cx="{f(p[0])}" cy="{f(p[1])}" r="5.5" fill="{TINTA}"/>')
 
 
+def gb_jarum(s):  # sudut jarum dalam derajat searah jarum jam dari arah atas (jam 12)
+    out = [f'<circle cx="50" cy="50" r="40" fill="{KERTAS}" stroke="{TINTA}" stroke-width="3"/>']
+    for i in range(8):  # delapan tanda skala tiap 45° supaya arah mudah dibaca
+        a = math.radians(-90 + 45 * i)
+        out.append(f'<line x1="{f(50 + 33 * math.cos(a))}" y1="{f(50 + 33 * math.sin(a))}" '
+                   f'x2="{f(50 + 40 * math.cos(a))}" y2="{f(50 + 40 * math.sin(a))}" stroke="{TINTA}" stroke-width="2.5"/>')
+    a = math.radians(s - 90)
+    x, y = 50 + 27 * math.cos(a), 50 + 27 * math.sin(a)
+    out.append(f'<line x1="50" y1="50" x2="{f(x)}" y2="{f(y)}" stroke="{TINTA}" stroke-width="7" stroke-linecap="round"/>')
+    out.append(f'<circle cx="50" cy="50" r="6" fill="{TINTA}"/>')
+    return "".join(out)
+
+
 # ---------------------------------------------------------------- definisi soal
 
 SOAL: list[dict] = []
@@ -489,6 +502,104 @@ def beda(id_, gambar, fig, predikat, alt_soal):
 
 ARAH = {0: "atas", 45: "kanan atas", 90: "kanan", 135: "kanan bawah", 180: "bawah", 225: "kiri bawah",
         270: "kiri", 315: "kiri atas"}
+
+# --- p01 (paket gratis, 4 soal figural) -----------------------------------
+# Kisi 3 × 3 kecil: petak 1–9 dibaca dari kiri atas, baris demi baris.
+
+
+def _petak(i):
+    return divmod(i - 1, 3)
+
+
+def _ke_petak(r, k):
+    return r * 3 + k + 1
+
+
+SIMETRI_PERSEGI = {  # delapan simetri persegi pada koordinat (baris, kolom)
+    "tetap": lambda r, k: (r, k), "putar 90° searah jarum jam": lambda r, k: (k, 2 - r),
+    "putar 180°": lambda r, k: (2 - r, 2 - k), "putar 90° berlawanan arah jarum jam": lambda r, k: (2 - k, r),
+    "cermin kiri-kanan": lambda r, k: (r, 2 - k), "cermin atas-bawah": lambda r, k: (2 - r, k),
+    "cermin diagonal utama": lambda r, k: (k, r), "cermin diagonal kedua": lambda r, k: (2 - k, 2 - r),
+}
+
+
+def _ubah_petak(nama, balik_warna):
+    g = SIMETRI_PERSEGI[nama]
+
+    def ubah(s):
+        hasil = frozenset(_ke_petak(*g(*_petak(i))) for i in s[0])
+        return (frozenset(range(1, 10)) - hasil if balik_warna else hasil, None)
+    return ubah
+
+
+def _geser(dr, dk):
+    return lambda s: (frozenset(_ke_petak((_petak(i)[0] + dr) % 3, (_petak(i)[1] + dk) % 3) for i in s[0]), None)
+
+
+analogi("p01-026", gb_grid, (frozenset({1, 2, 6, 7}), None), (frozenset({1, 5, 6, 7, 8}), None),
+        (frozenset({2, 3, 4, 8}), None),
+        [(frozenset({1, 2, 6, 8}), None), (frozenset({1, 5, 6, 7, 9}), None), (frozenset({1, 3, 5, 6, 7}), None),
+         (frozenset({3, 4, 5, 7, 9}), None), (frozenset({1, 3, 5, 7, 8}), None)],
+        _ubah_petak("cermin kiri-kanan", True),
+        "Analogi dengan kisi 3 × 3 (petak dinomori 1–9 dari kiri atas, baris demi baris). Gambar pertama: "
+        "petak 1, 2, 6, 7 hitam. Gambar kedua: petak 1, 5, 6, 7, 8 hitam. Gambar ketiga: petak 2, 3, 4, 8 hitam. "
+        "Gambar keempat bertanda tanya.",
+        "Pilihan kisi 3 × 3 dengan petak hitam: A petak 1, 2, 6, 8; B petak 1, 5, 6, 7, 9; C petak 1, 3, 5, 6, 7; "
+        "D petak 3, 4, 5, 7, 9; E petak 1, 3, 5, 7, 8.",
+        salah=[(f"{n}{' lalu warna dibalik' if b else ''}", _ubah_petak(n, b))
+               for n in SIMETRI_PERSEGI for b in (False, True) if (n, b) != ("cermin kiri-kanan", True)]
+        + [(f"geser siklis ({dr}, {dk})", _geser(dr, dk)) for dr in range(3) for dk in range(3) if (dr, dk) != (0, 0)])
+
+_bangun_p01 = ["L", "P", "F"]
+
+
+def _rotasi_p01(r, k):
+    return (_bangun_p01[r], (r + k) % 4, False, "putih" if k == 1 else "hitam")
+
+
+matriks("p01-027", gb_poliomino, _rotasi_p01,
+        [("F", 2, False, "hitam"), ("F", 0, False, "putih"), ("F", 0, False, "hitam"), ("F", 0, True, "hitam"),
+         ("F", 3, False, "hitam")],
+        "Kisi 3 × 3 berisi bangun dari persegi-persegi kecil, sel kanan bawah bertanda tanya. Bangun di kolom 1 "
+        "dan 3 hitam, di kolom 2 putih. Baris 1, bangun L empat persegi: batang tegak dengan kaki ke kanan di "
+        "bawah | batang mendatar dengan kaki turun di kiri | batang tegak di kanan dengan kaki ke kiri di atas. "
+        "Baris 2, bangun P lima persegi (blok 2 × 2 dan satu persegi tambahan): blok di kanan, tambahan di kiri "
+        "atas | blok di bawah, tambahan di kanan atas | blok di kiri, tambahan di kanan bawah. Baris 3, bangun F "
+        "lima persegi: posisi tegak diputar setengah putaran | diputar tiga perempat putaran | tanda tanya.",
+        "Pilihan bangun F lima persegi: A hitam, diputar setengah putaran; B putih, posisi tegak awal; C hitam, "
+        "posisi tegak awal; D hitam, posisi tegak awal yang dicerminkan kiri-kanan; E hitam, diputar tiga perempat "
+        "putaran. Posisi tegak awal F: batang tegak tiga persegi, satu persegi menempel di kanan persegi teratas, dan "
+        "satu persegi menempel di kiri persegi tengah.",
+        salah=[("putar berlawanan arah jarum jam", lambda r, k: (_bangun_p01[r], (r - k) % 4, False,
+                                                                   "putih" if k == 1 else "hitam")),
+               ("tanpa putaran dalam satu baris", lambda r, k: (_bangun_p01[r], r % 4, False,
+                                                                "putih" if k == 1 else "hitam")),
+               ("putar setengah putaran per kolom", lambda r, k: (_bangun_p01[r], (r + 2 * k) % 4, False,
+                                                                  "putih" if k == 1 else "hitam")),
+               ("warna berselang per sel", lambda r, k: (_bangun_p01[r], (r + k) % 4, False,
+                                                         "putih" if (r + k) % 2 else "hitam"))],
+        tandingan=[("ke bawah: putar 90° per baris", lambda r, k: (_bangun_p01[r], (k + r) % 4, False,
+                                                                  "putih" if k == 1 else "hitam"))])
+
+serial("p01-028", gb_pecahan, [(8, frozenset(range(n))) for n in (1, 2, 3, 4)],
+       [(8, frozenset({0, 1, 2, 3})), (8, frozenset({0, 1, 2, 3, 4})), (8, frozenset({0, 1, 2, 3, 4, 5})),
+        (8, frozenset({0, 1, 2, 3, 5})), (8, frozenset({0, 4, 5, 6, 7}))],
+       lambda s: (8, frozenset(range(len(s[-1][1]) + 1))),
+       "Empat gambar berurutan berupa lingkaran yang dibagi menjadi delapan juring sama besar. Juring hitam "
+       "dihitung searah jarum jam mulai dari arah jam 12. Gambar 1: 1 juring hitam. Gambar 2: 2 juring hitam "
+       "bersebelahan. Gambar 3: 3 juring hitam bersebelahan. Gambar 4: 4 juring hitam bersebelahan (setengah "
+       "kanan). Sel kelima bertanda tanya.",
+       "Pilihan lingkaran delapan juring: A 4 juring hitam (setengah kanan); B 5 juring hitam bersebelahan mulai "
+       "dari arah jam 12 searah jarum jam; C 6 juring hitam bersebelahan; D 5 juring hitam, empat juring kanan "
+       "ditambah juring keenam sehingga ada celah putih; E 5 juring hitam, yaitu juring pertama ditambah empat "
+       "juring di setengah kiri.")
+
+serial("p01-029", gb_jarum, [0, 45, 135, 270], [45, 315, 0, 180, 90],
+       lambda s: (s[-1] + (s[-1] - s[-2]) % 360 + 45) % 360,
+       "Empat gambar berurutan berupa lingkaran berskala delapan dengan satu jarum hitam dari titik pusat. "
+       "Gambar 1: jarum ke atas. Gambar 2: jarum ke kanan atas. Gambar 3: jarum ke kanan bawah. Gambar 4: "
+       "jarum ke kiri. Sel kelima bertanda tanya.",
+       "Pilihan: A jarum ke kanan atas, B jarum ke kiri atas, C jarum ke atas, D jarum ke bawah, E jarum ke kanan.")
 
 # --- p02 ---------------------------------------------------------------
 serial("p02-065", gb_panah, [0, 45, 90, 135], [225, 90, 180, 0, 270], lambda s: (s[-1] + 45) % 360,
