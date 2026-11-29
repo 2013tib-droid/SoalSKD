@@ -34,7 +34,7 @@ export function KartuSoal({ soal, nomor, terpilih, onPilih, terkunci }: Props) {
               aria-checked={aktif}
               disabled={terkunci}
               onClick={() => onPilih(huruf)}
-              className={`flex min-h-12 w-full items-start gap-3 rounded-xl border p-4 text-left transition-[background-color,border-color] duration-200 ease-[var(--ease-out-house)] disabled:cursor-not-allowed ${
+              className={`flex min-h-12 w-full scroll-mb-[calc(5rem+env(safe-area-inset-bottom))] items-start gap-3 rounded-xl border p-4 text-left transition-[background-color,border-color] duration-200 ease-[var(--ease-out-house)] disabled:cursor-not-allowed ${
                 aktif
                   ? "border-primary bg-surface-muted outline outline-1 outline-primary"
                   : "border-border bg-surface active:bg-surface-muted"

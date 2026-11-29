@@ -14,7 +14,7 @@ export function GambarSoal({ gambar }: { gambar: Gambar[] }) {
           key={g.src.slice(-32)}
           src={g.src}
           alt={g.alt}
-          className="h-auto w-full max-w-xl rounded-lg border border-border"
+          className="h-auto w-full max-w-xl scroll-mb-[calc(5rem+env(safe-area-inset-bottom))] rounded-lg border border-border"
         />
       ))}
     </div>
