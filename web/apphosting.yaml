@@ -1,6 +1,6 @@
 # Firebase App Hosting (situs pembeli, build server Next.js). Backend dibuat sekali
 # di Console dengan "App root directory" = web; lihat docs/firebase.md langkah 8.
-# Nilai NEXT_PUBLIC_* bukan rahasia; isi setelah proyek Firebase dibuat.
+# Nilai NEXT_PUBLIC_* bukan rahasia.
 runConfig:
   minInstances: 0 # tanpa pengunjung = tanpa biaya server
   maxInstances: 3
@@ -12,20 +12,19 @@ env:
   - variable: NEXT_TELEMETRY_DISABLED
     value: "1"
     availability: [BUILD, RUNTIME]
-  # Buka komentar 4 variabel di bawah dan ganti ISI_... dengan nilai dari Firebase Console.
-  # Selama masih dikomentari, login mati dan paket berbayar tertutup (gagal aman).
-  # - variable: NEXT_PUBLIC_FIREBASE_API_KEY
-  #   value: ISI_API_KEY
-  #   availability: [BUILD, RUNTIME]
-  # - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
-  #   value: ISI_PROJECT_ID.firebaseapp.com
-  #   availability: [BUILD, RUNTIME]
-  # - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
-  #   value: ISI_PROJECT_ID
-  #   availability: [BUILD, RUNTIME]
-  # - variable: NEXT_PUBLIC_FIREBASE_APP_ID
-  #   value: ISI_APP_ID
-  #   availability: [BUILD, RUNTIME]
+  # Nilai dari Firebase Console (proyek soalskd-id). Bukan rahasia: memang dikirim ke browser.
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: AIzaSyASFXmhVFe2Gb_PiU3Ghwpbv5GsAQ8OjMc
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: soalskd-id.firebaseapp.com
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: soalskd-id
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: "1:680694390638:web:f301c21d56f4f47cf36b7f"
+    availability: [BUILD, RUNTIME]
   # Bank soal berbayar dibaca server dari Storage privat `bank/<id>.json` (tools/unggah-bank.sh).
   # Bawaan: bucket PROJECT_ID.firebasestorage.app. Isi hanya kalau nama bucket berbeda.
   # - variable: BANK_BUCKET
