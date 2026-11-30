@@ -42,6 +42,8 @@ export type DataLanding = {
   komposisi: { kode: string; jumlah: number; nilaiMaks: number }[];
   nilaiBenar: number;
   ambang: { kode: string; nilai: number }[] | null;
+  /** Aturan acuan ambang batas, mis. "KepmenPANRB 674/2026 untuk formasi umum". */
+  acuanAmbang: string | null;
   soalGratis: number;
   /** Jumlah soal per bundel, dihitung dari bank. */
   soalProduk: Partial<Record<IdProduk, number>>;
@@ -613,7 +615,7 @@ export function LayarLanding({ data, soalHero }: Props) {
                 minimal yang disebut <em>passing grade</em>. Nilai TIU yang tinggi tidak bisa menutup nilai TWK yang
                 kurang.{" "}
                 {ambangTeks
-                  ? `Batas yang kami pakai: ${ambangTeks}.`
+                  ? `Batas yang kami pakai${data.acuanAmbang ? ` mengikuti ${data.acuanAmbang}` : ""}: ${ambangTeks}.`
                   : "Angkanya ditetapkan pemerintah tiap tahun; cek aturan BKN dan KemenPAN-RB terbaru."}
               </span>
             </p>

@@ -8,6 +8,7 @@ import { DURASI_LATIHAN_MENIT_PER_SOAL, type Subtes } from "@/config/skd";
 type ConfigSkd = {
   durasi_menit: number | null;
   acuan_durasi?: string | null;
+  acuan_ambang?: string | null;
   sumber: string | null;
   subtes: {
     kode: Subtes;
@@ -27,6 +28,8 @@ export type FormatSkd = {
   durasiResmiMenit: number | null;
   /** Nama aturan yang menjadi acuan `durasiResmiMenit`, mis. "SKD CPNS TA 2026 (KepmenPANRB No. 674 Tahun 2026)". */
   acuanDurasi: string | null;
+  /** Aturan acuan ambang batas, mis. "KepmenPANRB 674/2026 untuk formasi umum". */
+  acuanAmbang: string | null;
   subtes: Record<
     Subtes,
     { jumlahSoal: number; nilaiBenar: number; nilaiSalah: number; nilaiMaks: number; ambangBatas: number | null }
@@ -53,6 +56,7 @@ export async function ambilFormatSkd(): Promise<FormatSkd> {
     sumber: c.sumber,
     durasiResmiMenit: c.durasi_menit,
     acuanDurasi: c.acuan_durasi ?? null,
+    acuanAmbang: c.acuan_ambang ?? null,
     subtes,
   };
 }

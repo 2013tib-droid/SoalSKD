@@ -13,17 +13,17 @@ export const BAGIAN_SKD: Record<string, { nama: string; menguji: string; contoh:
   TWK: {
     nama: "Wawasan Kebangsaan",
     menguji: "Pengetahuanmu tentang negara sendiri.",
-    contoh: "Pancasila, UUD 1945, sejarah, dan Bhinneka Tunggal Ika.",
+    contoh: "Nasionalisme, integritas, bela negara, empat konsensus kebangsaan (Pancasila, UUD 1945, NKRI, Bhinneka Tunggal Ika), dan Bahasa Indonesia.",
   },
   TIU: {
     nama: "Kemampuan Berpikir",
     menguji: "Cara kamu bernalar dan berhitung.",
-    contoh: "Penalaran (silogisme, induktif, analitis), hitungan dan deret angka, serta gambar (serial, analogi, matriks).",
+    contoh: "Penalaran verbal (silogisme, induktif, analitis), numerik (berhitung, deret angka, perbandingan kuantitatif, soal cerita), dan gambar (serial, analogi, matriks).",
   },
   TKP: {
     nama: "Sikap dan Karakter",
     menguji: "Sikapmu saat bekerja dan melayani orang.",
-    contoh: "Kamu memilih tindakan yang paling tepat dalam sebuah situasi kerja.",
+    contoh: "Pelayanan publik, jejaring kerja, sosial budaya, adaptasi TIK, profesionalisme, dan anti radikalisme.",
   },
 };
 

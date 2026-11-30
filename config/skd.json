@@ -3,6 +3,7 @@
   "sumber": "https://jdih.menpan.go.id (Keputusan Menteri PANRB Nomor 674 Tahun 2026, ditetapkan 20 November 2026; salinan di repo privat SoalSKD-bank/kisi-kisi/kepmenpanrb-674-2026.pdf)",
   "acuan_durasi": "SKD CPNS TA 2026 (KepmenPANRB No. 674 Tahun 2026)",
   "bahan_cek": "Dicocokkan langsung dengan teks KepmenPANRB 674/2026 pada 2026-11-28: Lampiran I huruf F angka 2-5 (100 menit; 30/35/45 soal; TWK/TIU benar 5 salah 0; TKP 1-5; maks 150/175/225/550) dan Lampiran II huruf B (ambang batas kebutuhan umum TWK 65, TIU 80, TKP 166). Ambang batas kebutuhan khusus (cum laude/diaspora: total 311 dan TIU 85; disabilitas/Papua: total 286 dan TIU 60) tidak dipakai app. Jika seleksi tahun berikutnya memakai aturan baru, ganti `acuan_durasi`, `sumber`, dan nilai ambang batas.",
+  "acuan_ambang": "KepmenPANRB 674/2026 untuk formasi umum",
   "durasi_menit": 100,
   "subtes": [
     {

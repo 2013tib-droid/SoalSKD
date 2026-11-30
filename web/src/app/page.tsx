@@ -44,6 +44,7 @@ export default async function Landing() {
         komposisi,
         nilaiBenar: format.subtes.TWK.nilaiBenar,
         ambang,
+        acuanAmbang: ambang ? format.acuanAmbang : null,
         soalGratis: paket.find((p) => p.id === PAKET_GRATIS)?.jumlahSoal ?? 0,
         // Jumlah soal per bundel dari bank (bukan angka tulisan tangan di kartu harga).
         soalProduk: Object.fromEntries(
