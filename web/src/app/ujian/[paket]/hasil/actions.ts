@@ -16,8 +16,9 @@ export async function nilaiUjian(
   paket: string,
   jawaban: Record<string, string>,
   idToken?: string | null,
+  idPerangkat?: string | null,
 ): Promise<HasilPenilaian> {
-  const akses = await cekAksesPaket(paket, idToken);
+  const akses = await cekAksesPaket(paket, idToken, idPerangkat);
   if (!akses.ok) return { status: akses.alasan };
   const [soal, judul, format] = await Promise.all([
     ambilSoalPembahasan(paket),

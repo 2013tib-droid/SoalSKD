@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { nilaiUjian } from "@/lib/penilai";
+import { MAKS_PERANGKAT } from "@/config/perangkat";
+import { idPerangkat } from "@/lib/perangkat";
 import type { FormatSkd } from "@/lib/format-skd";
 import { hitungHasil, type HasilUjian, type ItemHasil } from "@/lib/nilai";
 import type { SoalPembahasan } from "@/lib/soal";
@@ -31,7 +33,7 @@ type Keadaan =
   | { jenis: "belum-ada" }
   | { jenis: "belum-selesai" }
   | { jenis: "gagal" }
-  | { jenis: "terkunci"; alasan: "perlu-masuk" | "belum-punya" | "belum-dibuka" }
+  | { jenis: "terkunci"; alasan: "perlu-masuk" | "belum-punya" | "belum-dibuka" | "perangkat-lain" }
   | { jenis: "siap"; hasil: HasilUjian; rekaman: Rekaman };
 
 /** Hanya diisi di build statis (GitHub Pages dev): soal lengkap ikut terkirim dan skor dihitung di browser. */
@@ -63,8 +65,8 @@ export function LayarHasil({ paket, dataStatik }: { paket: string; dataStatik?: 
         hasil = hitungHasil(dataStatik.soal, dataStatik.judul, dataStatik.format, rekaman.jawaban);
       } else {
         const token = terbuka ? null : await ambilToken();
-        const r = await nilaiUjian(paket, rekaman.jawaban, token);
-        if (r.status === "perlu-masuk" || r.status === "belum-punya" || r.status === "belum-dibuka") {
+        const r = await nilaiUjian(paket, rekaman.jawaban, token, terbuka ? null : idPerangkat());
+        if (r.status === "perlu-masuk" || r.status === "belum-punya" || r.status === "belum-dibuka" || r.status === "perangkat-lain") {
           return setKeadaan({ jenis: "terkunci", alasan: r.status });
         }
         hasil = r.status === "ok" ? r.hasil : null;
@@ -160,14 +162,18 @@ export function LayarHasil({ paket, dataStatik }: { paket: string; dataStatik?: 
               ? "Masuk dulu untuk melihat hasil paket ini."
               : keadaan.alasan === "belum-punya"
                 ? "Akun ini belum punya akses ke paket ini."
-                : "Paket ini belum dibuka."}
+                : keadaan.alasan === "perangkat-lain"
+                  ? `Akunmu sudah dipakai di ${MAKS_PERANGKAT} perangkat lain. Pilih perangkat yang dikeluarkan supaya bisa dipakai di sini.`
+                  : "Paket ini belum dibuka."}
           </p>
           {keadaan.alasan !== "belum-dibuka" && (
             <Link
-              href={keadaan.alasan === "perlu-masuk" ? `/masuk?lanjut=${encodeURIComponent(`/ujian/${paket}/hasil`)}` : "/akun"}
+              href={
+                keadaan.alasan === "belum-punya" ? "/akun" : `/masuk?lanjut=${encodeURIComponent(`/ujian/${paket}/hasil`)}`
+              }
               className={tombolUtama}
             >
-              {keadaan.alasan === "perlu-masuk" ? "Masuk" : "Cek status pembelian"}
+              {keadaan.alasan === "perlu-masuk" ? "Masuk" : keadaan.alasan === "perangkat-lain" ? "Atur perangkat" : "Cek status pembelian"}
             </Link>
           )}
         </section>

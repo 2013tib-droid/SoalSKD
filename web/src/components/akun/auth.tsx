@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { IdEdisi } from "@/config/akses";
 import type { IdProduk } from "@/config/produk";
 import { ambilFirebase, LOGIN_AKTIF } from "@/lib/firebase/klien";
+import { idPerangkat, namaPerangkat } from "@/lib/perangkat";
 import { aturUidSinkron, hapusDataLokal, kirimAntrean, sinkronkanAkun } from "@/lib/sinkron";
 
 /**
@@ -41,6 +42,17 @@ export type InfoPengguna = {
   perluVerifikasi: boolean;
 };
 
+/** Satu perangkat di akun (dari server; tanpa id asli, `ref` = rujukan untuk mengeluarkannya). */
+export type PerangkatAkun = { ref: string; nama: string; terakhirPada: number; ini: boolean };
+
+/**
+ * memeriksa : belum dijawab server.
+ * ok        : perangkat ini terdaftar.
+ * penuh     : akun sudah dipakai di batas perangkat; pengguna memilih satu untuk dikeluarkan.
+ * galat     : server tidak bisa dihubungi; app tetap jalan, server menolak paket berbayar sampai terdaftar.
+ */
+export type StatusPerangkat = { status: "memeriksa" | "ok" | "penuh" | "galat"; daftar: PerangkatAkun[]; maks: number | null };
+
 type NilaiAkun = {
   status: StatusAkun;
   pengguna: InfoPengguna | null;
@@ -68,6 +80,12 @@ type NilaiAkun = {
   unduhEbook: (edisi: IdEdisi) => Promise<{ url: string; namaFile: string }>;
   /** Galat dari alur pindah-halaman Google, ditampilkan di /masuk. */
   galatGoogle: string | null;
+  /** Batas perangkat per akun: status perangkat ini. */
+  perangkat: StatusPerangkat;
+  /** Daftarkan perangkat ini; `ganti` = `ref` perangkat yang dikeluarkan dulu (saat penuh). */
+  daftarkanPerangkat: (ganti?: string) => Promise<StatusPerangkat>;
+  /** Keluarkan perangkat lain dari akun (halaman Akun). */
+  keluarkanPerangkat: (ref: string) => Promise<void>;
 };
 
 /** Penanda "perangkat ini pernah login": tanpa ini SDK Firebase tidak dimuat di landing. */
@@ -103,6 +121,27 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
   const [perlu, setPerlu] = useState(false);
   const [galatGoogle, setGalatGoogle] = useState<string | null>(null);
   const sudahSinkron = useRef<string | null>(null);
+  const [perangkat, setPerangkat] = useState<StatusPerangkat>({ status: "memeriksa", daftar: [], maks: null });
+  const perangkatUid = useRef<string | null>(null);
+
+  const daftarkanPerangkat = useCallback(async (ganti?: string): Promise<StatusPerangkat> => {
+    const id = idPerangkat();
+    try {
+      const [{ functions }, { httpsCallable }] = await Promise.all([ambilFirebase(), import("firebase/functions")]);
+      const panggil = httpsCallable<
+        { id: string | null; nama: string; ganti?: string },
+        { ok: boolean; maks: number; perangkat: PerangkatAkun[] }
+      >(functions, "daftarPerangkat");
+      const { data } = await panggil({ id, nama: namaPerangkat(), ...(ganti ? { ganti } : {}) });
+      const hasil: StatusPerangkat = { status: data.ok ? "ok" : "penuh", daftar: data.perangkat ?? [], maks: data.maks ?? null };
+      setPerangkat(hasil);
+      return hasil;
+    } catch {
+      const hasil: StatusPerangkat = { status: "galat", daftar: [], maks: null };
+      setPerangkat(hasil);
+      return hasil;
+    }
+  }, []);
 
   const muatPaket = useCallback(async (uid: string) => {
     const [{ db }, { doc, getDoc }] = await Promise.all([ambilFirebase(), import("firebase/firestore/lite")]);
@@ -137,6 +176,8 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
             setPengguna(null);
             setPaket(null);
             setStatus("keluar");
+            perangkatUid.current = null;
+            setPerangkat({ status: "memeriksa", daftar: [], maks: null });
             return;
           }
           tulis(KUNCI_PERNAH_MASUK, "1", globalThis.localStorage);
@@ -144,6 +185,11 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
           setPaket(null);
           setStatus("masuk");
           muatPaket(u.uid).catch(() => setPaket([]));
+          if (perangkatUid.current !== u.uid) {
+            perangkatUid.current = u.uid;
+            setPerangkat({ status: "memeriksa", daftar: [], maks: null });
+            void daftarkanPerangkat();
+          }
           if (sudahSinkron.current !== u.uid) {
             sudahSinkron.current = u.uid;
             sinkronkanAkun(u.uid).catch(() => {
@@ -159,7 +205,7 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
       batal = true;
       lepas?.();
     };
-  }, [perlu, muatPaket]);
+  }, [perlu, muatPaket, daftarkanPerangkat]);
 
   const nilai = useMemo<NilaiAkun>(
     () => ({
@@ -167,6 +213,17 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
       pengguna,
       paket,
       galatGoogle,
+      perangkat,
+      daftarkanPerangkat,
+      async keluarkanPerangkat(ref) {
+        const [{ functions }, { httpsCallable }] = await Promise.all([ambilFirebase(), import("firebase/functions")]);
+        const lepas = httpsCallable<{ ref: string; saya: string | null }, { maks: number; perangkat: PerangkatAkun[] }>(
+          functions,
+          "lepasPerangkat",
+        );
+        const { data } = await lepas({ ref, saya: idPerangkat() });
+        setPerangkat((p) => ({ ...p, daftar: data.perangkat ?? [], maks: data.maks ?? p.maks }));
+      },
       aktifkan: () => {
         if (LOGIN_AKTIF) setPerlu(true);
       },
@@ -200,9 +257,16 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
         }
       },
       async keluar() {
-        const [{ auth }, { signOut }] = await Promise.all([ambilFirebase(), import("firebase/auth")]);
+        const [{ auth, functions }, { signOut }, { httpsCallable }] = await Promise.all([
+          ambilFirebase(),
+          import("firebase/auth"),
+          import("firebase/functions"),
+        ]);
         // Kirim jawaban yang masih mengantre dulu. Kalau gagal (offline), data lokal dibiarkan.
         const terkirim = await kirimAntrean();
+        // Lepas slot perangkat ini (batas perangkat per akun); gagal = slot tetap terpakai sampai dikeluarkan.
+        if (perangkat.status === "ok")
+          await httpsCallable(functions, "lepasPerangkat")({ id: idPerangkat() }).catch(() => undefined);
         await signOut(auth);
         sudahSinkron.current = null;
         if (terkirim) hapusDataLokal();
@@ -261,11 +325,14 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
       },
       async unduhEbook(edisi) {
         const [{ functions }, { httpsCallable }] = await Promise.all([ambilFirebase(), import("firebase/functions")]);
-        const minta = httpsCallable<{ edisi: IdEdisi }, { url: string; namaFile: string }>(functions, "unduhEbook");
-        return (await minta({ edisi })).data;
+        const minta = httpsCallable<{ edisi: IdEdisi; perangkat: string | null }, { url: string; namaFile: string }>(
+          functions,
+          "unduhEbook",
+        );
+        return (await minta({ edisi, perangkat: idPerangkat() })).data;
       },
     }),
-    [status, pengguna, paket, galatGoogle, muatPaket],
+    [status, pengguna, paket, galatGoogle, muatPaket, perangkat, daftarkanPerangkat],
   );
 
   return <Konteks.Provider value={nilai}>{children}</Konteks.Provider>;
