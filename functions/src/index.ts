@@ -19,6 +19,9 @@
  *   4. Ebook PDF per edisi ada di Storage privat (storage.rules menolak semua
  *      client); `unduhEbook` memberi signed URL berumur pendek, hanya untuk
  *      pemilik paket dari bundel edisi yang diminta.
+ *   5. Satu akun maksimal MAKS_PERANGKAT perangkat (`daftarPerangkat`,
+ *      ./perangkat); soal berbayar, penilaian, dan ebook hanya untuk perangkat
+ *      yang terdaftar.
  *
  * Pola ini meniru game edukasi (functions/src/index.ts di repo itu), tapi
  * yang dibuka di sini daftar PAKET, bukan kelompok umur.
@@ -34,6 +37,16 @@ import { HttpsError, onCall, onRequest, type CallableRequest } from 'firebase-fu
 import { nilaiUntukPesanan, terapkanVerifikasi, type Pesanan } from './hak';
 import { ambilPermintaanBayar, ambilTransaksi, buatPermintaanBayar, GalatMayar } from './mayar';
 import { nilaiPermintaanBayar, refDariWebhook, statusWebhook } from './pembayaran';
+import {
+  bacaDaftar,
+  daftarkan,
+  idPerangkatSah,
+  lepaskan,
+  MAKS_PERANGKAT,
+  namaAman,
+  terdaftar,
+  untukKlien,
+} from './perangkat';
 import { EBOOK, isEdisi, isProduk, PRODUK, punyaEdisi, type IdEdisi } from './produk';
 
 initializeApp();
@@ -221,6 +234,7 @@ export const unduhEbook = onCall(async (request) => {
       `${ebook.judul} ikut ${PRODUK[ebook.produk].judul}. Tukar kode aktivasi bundel itu dulu di halaman Aktivasi.`,
     );
   }
+  await wajibPerangkatTerdaftar(uid, (request.data as { perangkat?: unknown } | undefined)?.perangkat);
 
   const file = bucketEbook().file(ebook.path);
   let ada = false;
@@ -593,3 +607,68 @@ export const mayarWebhook = onRequest(
     }
   },
 );
+
+// --- 4. Batas perangkat per akun --------------------------------------------
+//
+// `perangkat_akun/{uid}.daftar` = { [idPerangkat]: { nama, dibuatPada, terakhirPada } }.
+// Ditulis hanya di sini; server Next.js membacanya sebelum memberi soal berbayar
+// (web/src/lib/akses-server.ts).
+
+const refPerangkatAkun = (uid: string) => db.doc(`perangkat_akun/${uid}`);
+
+async function wajibPerangkatTerdaftar(uid: string, id: unknown): Promise<void> {
+  const data = (await refPerangkatAkun(uid).get()).get('daftar');
+  if (terdaftar(data, id)) return;
+  throw new HttpsError(
+    'permission-denied',
+    `Perangkat ini belum terdaftar di akunmu (maksimal ${MAKS_PERANGKAT} perangkat). Masuk lagi untuk memilih perangkat.`,
+  );
+}
+
+/**
+ * Daftarkan perangkat pemanggil. `{ id, nama, ganti? }`; `ganti` = `ref` perangkat
+ * yang dikeluarkan supaya perangkat ini masuk. Penuh dijawab sebagai data
+ * (`ok: false`), bukan galat, supaya layar bisa menampilkan pilihan.
+ */
+export const daftarPerangkat = onCall(async (request) => {
+  const uid = wajibUid(request);
+  const d = (request.data ?? {}) as { id?: unknown; nama?: unknown; ganti?: unknown };
+  if (!idPerangkatSah(d.id)) throw new HttpsError('invalid-argument', 'Perangkat tidak dikenali. Muat ulang halaman.');
+  const id = d.id;
+  const nama = namaAman(d.nama);
+  const ganti = typeof d.ganti === 'string' && /^[0-9a-f]{16}$/.test(d.ganti) ? d.ganti : null;
+  const ref = refPerangkatAkun(uid);
+
+  return db.runTransaction(async (tx) => {
+    const daftar = bacaDaftar((await tx.get(ref)).get('daftar'));
+    const hasil = daftarkan(daftar, id, nama, Date.now(), ganti);
+    if (hasil.ok && hasil.berubah) {
+      tx.set(ref, { daftar: hasil.daftar, diperbaruiPada: FieldValue.serverTimestamp() });
+      if (ganti) logger.info('daftarPerangkat: perangkat diganti', { uid });
+    }
+    return { ok: hasil.ok, maks: MAKS_PERANGKAT, perangkat: untukKlien(hasil.daftar, id) };
+  });
+});
+
+/**
+ * Keluarkan perangkat: `{ id }` = perangkat ini (saat keluar akun), `{ ref }` =
+ * perangkat lain (dari halaman Akun). Mengembalikan daftar terbaru.
+ */
+export const lepasPerangkat = onCall(async (request) => {
+  const uid = wajibUid(request);
+  const d = (request.data ?? {}) as { id?: unknown; ref?: unknown; saya?: unknown };
+  const id = idPerangkatSah(d.id) ? d.id : undefined;
+  const refLain = typeof d.ref === 'string' && /^[0-9a-f]{16}$/.test(d.ref) ? d.ref : undefined;
+  if (!id && !refLain) throw new HttpsError('invalid-argument', 'Perangkat tidak dikenali.');
+  const saya = idPerangkatSah(d.saya) ? d.saya : (id ?? null);
+  const ref = refPerangkatAkun(uid);
+
+  return db.runTransaction(async (tx) => {
+    const daftar = bacaDaftar((await tx.get(ref)).get('daftar'));
+    const baru = lepaskan(daftar, { id, ref: refLain });
+    if (Object.keys(baru).length !== Object.keys(daftar).length) {
+      tx.set(ref, { daftar: baru, diperbaruiPada: FieldValue.serverTimestamp() });
+    }
+    return { maks: MAKS_PERANGKAT, perangkat: untukKlien(baru, saya) };
+  });
+});

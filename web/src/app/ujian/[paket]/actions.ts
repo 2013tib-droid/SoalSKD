@@ -13,8 +13,12 @@ export type UjianBerbayar =
  * Soal paket berbayar, hanya untuk akun yang memilikinya. Soal tanpa kunci/bobot/pembahasan
  * (sama dengan paket gratis); yang dijaga di sini adalah isi soalnya.
  */
-export async function muatUjianBerbayar(paket: string, idToken: string | null): Promise<UjianBerbayar> {
-  const akses = await cekAksesPaket(paket, idToken);
+export async function muatUjianBerbayar(
+  paket: string,
+  idToken: string | null,
+  idPerangkat?: string | null,
+): Promise<UjianBerbayar> {
+  const akses = await cekAksesPaket(paket, idToken, idPerangkat);
   if (!akses.ok) return { status: akses.alasan };
   const soal = await ambilSoalUjian(paket);
   if (!soal || soal.length === 0) return { status: "tidak-ada" };

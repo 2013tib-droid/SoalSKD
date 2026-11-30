@@ -93,6 +93,39 @@ cek('status webhook "PENDING" → bukan-sukses', statusWebhook('PENDING') === 'b
 cek('idAman', idAman(' abc_D-1 ') === 'abc_D-1' && idAman('a b') === null && idAman(5) === null);
 cek('samarkanEmail', samarkanEmail('budi.santoso@gmail.com') === 'bu***@gmail.com' && samarkanEmail(null) === null);
 
+console.log('\nBatas perangkat per akun');
+{
+  const P = require('./lib/perangkat.js');
+  const id = (n) => `perangkat-uji-${String(n).padStart(4, '0')}`;
+  const jam = 60 * 60 * 1000;
+  let d = {};
+  for (let i = 1; i <= P.MAKS_PERANGKAT; i++) {
+    const r = P.daftarkan(d, id(i), `HP ${i}`, i * 1000);
+    cek(`perangkat ${i} diterima`, r.ok && r.berubah);
+    d = r.daftar;
+  }
+  cek('maksimal 3 perangkat', P.MAKS_PERANGKAT === 3 && Object.keys(d).length === 3);
+  const penuh = P.daftarkan(d, id(9), 'Laptop', 5000);
+  cek('perangkat ke-4 ditolak', !penuh.ok && Object.keys(penuh.daftar).length === 3);
+  const lagi = P.daftarkan(d, id(2), 'HP 2', 6000);
+  cek('perangkat lama tetap boleh, tanpa tulis ulang dalam satu jam', lagi.ok && !lagi.berubah);
+  const segar = P.daftarkan(d, id(2), 'HP 2', 2000 + jam);
+  cek('perangkat lama disegarkan setelah satu jam', segar.ok && segar.berubah && segar.daftar[id(2)].terakhirPada === 2000 + jam);
+  const ganti = P.daftarkan(d, id(9), 'Laptop', 7000, P.refPerangkat(id(1)));
+  cek('ganti: perangkat 1 keluar, perangkat baru masuk', ganti.ok && !ganti.daftar[id(1)] && ganti.daftar[id(9)] && Object.keys(ganti.daftar).length === 3);
+  const gantiSalah = P.daftarkan(d, id(9), 'Laptop', 7000, 'ffffffffffffffff');
+  cek('ref tak dikenal tidak membuka slot', !gantiSalah.ok);
+  cek('terdaftar', P.terdaftar(d, id(1)) && !P.terdaftar(d, id(9)) && !P.terdaftar(d, '__proto__') && !P.terdaftar(null, id(1)));
+  const lepas = P.lepaskan(d, { id: id(1) });
+  cek('lepas id sendiri', Object.keys(lepas).length === 2 && !lepas[id(1)]);
+  cek('lepas lewat ref', !P.lepaskan(d, { ref: P.refPerangkat(id(3)) })[id(3)]);
+  const klien = P.untukKlien(d, id(2));
+  cek('klien: tanpa id, perangkat ini di atas', klien[0].ini && klien.every((k) => !JSON.stringify(k).includes('perangkat-uji')));
+  cek('id tidak sah ditolak', !P.idPerangkatSah('pendek') && !P.idPerangkatSah('a'.repeat(65)) && !P.idPerangkatSah('a b'.repeat(8)) && P.idPerangkatSah(id(1)));
+  cek('nama dibersihkan', P.namaAman('<script>HP</script>') === 'scriptHP/script' && P.namaAman(5) === 'Perangkat' && P.namaAman('x'.repeat(99)).length === 60);
+  cek('data rusak dibuang', Object.keys(P.bacaDaftar({ pendek: {}, [id(1)]: 'x', [id(2)]: { nama: 'A' } })).length === 1);
+}
+
 console.log(`\n${lulus} lulus, ${gagal.length} gagal`);
 if (gagal.length) {
   console.log('Gagal:', gagal.join('; '));

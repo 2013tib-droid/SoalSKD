@@ -18,6 +18,7 @@ import {
   Timer,
   XCircle,
 } from "@phosphor-icons/react/dist/ssr";
+import { LogoSoalSkd } from "@/components/logo";
 import Link from "next/link";
 import { AMBANG_TIMER, DURASI_LATIHAN_MENIT_PER_SOAL } from "@/config/skd";
 import { FITUR_BUNDEL, PAKET_GRATIS, PENAWARAN, tautanBeli, TESTIMONI } from "@/config/landing";
@@ -752,16 +753,9 @@ export function LayarLanding({ data, soalHero }: Props) {
   );
 }
 
-/** Logo: kotak biru berisi ikon + nama. */
+/** Logo merek bersama (components/logo.tsx). */
 function Logo() {
-  return (
-    <Link href="/" className="-ml-1 flex items-center gap-2 rounded-lg px-1 py-1 text-text">
-      <span aria-hidden className="flex size-8 items-center justify-center rounded-lg bg-primary text-on-primary">
-        <Exam size={20} weight="fill" />
-      </span>
-      <span className="title-2 font-bold tracking-tight">SoalSKD</span>
-    </Link>
-  );
+  return <LogoSoalSkd besar />;
 }
 
 /** Tiga garis kilau dekoratif (aksen kuning) di pojok mockup dan banner. */

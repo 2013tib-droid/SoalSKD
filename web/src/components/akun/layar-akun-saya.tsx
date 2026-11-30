@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { dibatalkan, pesanGalat, useAkun, type Pembelian } from "./auth";
+import { DaftarPerangkat } from "./perangkat-akun";
 import { KartuPembelian } from "./status-pembelian";
 import { Kartu, Kerangka, LayarAkun, Pemisah, Pesan, tautanTeks, TombolGoogle, tombolSekunder, tombolUtama } from "./ui";
 import { tombolSekunder as tombolSekunderRingkas } from "@/components/tombol";
@@ -211,6 +212,12 @@ export function LayarAkunSaya({ paket }: { paket: PaketRingkas[] }) {
           </ul>
         )}
       </Bagian>
+
+      {akun.perangkat.daftar.length > 0 && (
+        <Bagian id="perangkat" judul="Perangkat">
+          <DaftarPerangkat daftar={akun.perangkat.daftar} aksi="Keluarkan" onAksi={akun.keluarkanPerangkat} />
+        </Bagian>
+      )}
 
       <Bantuan />
 

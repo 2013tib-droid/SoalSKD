@@ -8,6 +8,8 @@ import { useAkun } from "@/components/akun/auth";
 import { Kartu, Kerangka, LayarAkun, Pesan, tombolSekunder, tombolUtama } from "@/components/akun/ui";
 import { muatUjianBerbayar } from "@/lib/gerbang";
 import { PAKET_TERBUKA } from "@/config/akses";
+import { MAKS_PERANGKAT } from "@/config/perangkat";
+import { idPerangkat } from "@/lib/perangkat";
 import { LayarUjian } from "./layar-ujian";
 
 type Keadaan = { status: "memuat" } | { status: "gagal" } | UjianBerbayar;
@@ -29,7 +31,7 @@ export function GerbangUjian({ paket, judul }: { paket: string; judul: string })
     if (status === "keluar") return setK({ status: "perlu-masuk" });
     setK({ status: "memuat" });
     try {
-      setK(await muatUjianBerbayar(paket, await ambilToken()));
+      setK(await muatUjianBerbayar(paket, await ambilToken(), idPerangkat()));
     } catch {
       setK({ status: "gagal" });
     }
@@ -82,14 +84,16 @@ export function GerbangUjian({ paket, judul }: { paket: string; judul: string })
             <p className="body-6">
               {k.status === "perlu-masuk"
                 ? "Paket ini untuk pembeli. Masuk dengan akun yang dipakai saat membeli."
+                : k.status === "perangkat-lain"
+                  ? `Akunmu sudah dipakai di ${MAKS_PERANGKAT} perangkat lain. Pilih satu perangkat untuk dikeluarkan supaya paket bisa dibuka di sini.`
                 : k.status === "belum-punya"
                   ? "Akunmu belum punya akses ke paket ini. Sudah membayar? Cek status pembelianmu; paket aktif otomatis setelah pembayaran terverifikasi."
                   : "Paket ini untuk pembeli. Setelah membeli, paket aktif otomatis di akunmu. Sementara itu, coba paket gratis dulu."}
             </p>
           </div>
-          {k.status === "perlu-masuk" && (
+          {(k.status === "perlu-masuk" || k.status === "perangkat-lain") && (
             <Link href={`/masuk?lanjut=${lanjut}`} className={tombolUtama}>
-              Masuk
+              {k.status === "perlu-masuk" ? "Masuk" : "Atur perangkat"}
             </Link>
           )}
           {k.status === "belum-punya" && (
