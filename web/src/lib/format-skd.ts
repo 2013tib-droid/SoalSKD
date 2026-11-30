@@ -1,6 +1,7 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { AKAR_REPO } from "@/lib/akar";
 import { DURASI_LATIHAN_MENIT_PER_SOAL, type Subtes } from "@/config/skd";
 
 /** Bentuk `config/skd.json` di root repo. Satu sumber untuk app dan ebook. */
@@ -33,7 +34,7 @@ export type FormatSkd = {
 };
 
 export async function ambilFormatSkd(): Promise<FormatSkd> {
-  const raw = await readFile(path.join(process.cwd(), "..", "config", "skd.json"), "utf8");
+  const raw = await readFile(path.join(AKAR_REPO, "config", "skd.json"), "utf8");
   const c = JSON.parse(raw) as ConfigSkd;
   const subtes = Object.fromEntries(
     c.subtes.map((s) => [

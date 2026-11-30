@@ -12,6 +12,11 @@ env:
   - variable: NEXT_TELEMETRY_DISABLED
     value: "1"
     availability: [BUILD, RUNTIME]
+  # Data publik (katalog, p01, config) disalin ke web/data-repo sebelum build supaya ikut
+  # paket server; adapter App Hosting tidak mendukung file di luar folder app. Lihat src/lib/akar.ts.
+  - variable: AKAR_DATA
+    value: data-repo
+    availability: [BUILD, RUNTIME]
   # Nilai dari Firebase Console (proyek soalskd-id). Bukan rahasia: memang dikirim ke browser.
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
     value: AIzaSyASFXmhVFe2Gb_PiU3Ghwpbv5GsAQ8OjMc

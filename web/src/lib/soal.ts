@@ -5,6 +5,7 @@ import { PAKET_TERBUKA } from "@/config/akses";
 import { BUILD_STATIK } from "@/config/build";
 import type { Subtes } from "@/config/skd";
 import { bacaPaketPrivat } from "@/lib/bank-privat";
+import { AKAR_REPO } from "@/lib/akar";
 import { ambilFormatSkd } from "@/lib/format-skd";
 
 /** Bentuk soal di bank sesuai `schema/paket.schema.json` (skema 1). */
@@ -59,8 +60,7 @@ export type SoalPembahasan = SoalUjian & {
   rujukan: string[];
 };
 
-const ROOT = path.join(process.cwd(), "..");
-const DIR_BANK = path.join(ROOT, "bank");
+const DIR_BANK = path.join(AKAR_REPO, "bank");
 
 /**
  * Sumber paket:

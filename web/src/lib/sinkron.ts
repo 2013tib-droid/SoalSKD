@@ -17,7 +17,6 @@ import { bacaRiwayat, tulisRiwayat, KUNCI_RIWAYAT, type EntriRiwayat } from "@/l
 /** Dikirim ke window setelah data lokal diperbarui dari akun; layar membaca ulang. */
 export const EVENT_SINKRON = "soalskd:sinkron";
 
-const PREFIX_UJIAN = kunciPenyimpanan("");
 const JEDA_KIRIM_MS = 1500;
 
 let uidAktif: string | null = null;
@@ -123,7 +122,10 @@ function paketLokal(): string[] {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k?.startsWith(PREFIX_UJIAN)) hasil.push(k.slice(PREFIX_UJIAN.length));
+      // Dihitung saat dipakai, bukan di tingkat modul: use-ujian dan modul ini saling impor,
+      // jadi kunciPenyimpanan belum siap saat modul ini dievaluasi lebih dulu.
+      const awalan = kunciPenyimpanan("");
+      if (k?.startsWith(awalan)) hasil.push(k.slice(awalan.length));
     }
   } catch {}
   return hasil;

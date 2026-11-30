@@ -24,18 +24,27 @@ const nextConfig: NextConfig = statik
         return config;
       },
     }
-  : {
-      env,
-      // Server (App Hosting): katalog, paket GRATIS, dan config dibaca dari luar web/ saat
-      // request, jadi ikut dibawa ke paket server. Paket berbayar TIDAK dibawa: dibaca dari
-      // Storage privat (src/lib/bank-privat.ts). Tambahkan paket di sini bila PAKET_TERBUKA berubah.
-      outputFileTracingRoot: path.resolve(".."),
-      outputFileTracingIncludes: {
-        "/**/*": ["../bank/katalog.json", "../bank/p01.json", "../config/*.json", "./src/konten/*.md"],
-      },
-      outputFileTracingExcludes: {
-        "*": ["../bank/p0[2-9].json", "../bank/p[1-9][0-9].json", "../bank/gambar/**", "../bank/premium-*.md", "../bank/sample-*.json"],
-      },
-    };
+  : process.env.AKAR_DATA
+    ? {
+        env,
+        // App Hosting: adapter-nya hanya mendukung paket server di dalam folder app, jadi data
+        // publik disalin dulu ke web/<AKAR_DATA> (scripts/salin-data.mjs, prebuild) dan
+        // dibaca dari sana (src/lib/akar.ts). Paket berbayar tidak disalin: dari Storage privat.
+        outputFileTracingIncludes: {
+          "/**/*": [`./${process.env.AKAR_DATA}/**/*`, "./src/konten/*.md"],
+        },
+      }
+    : {
+        env,
+        // Server lain (next start dari repo): data dibaca dari luar web/ dan ikut paket server.
+        // Paket berbayar TIDAK dibawa: dibaca dari Storage privat (src/lib/bank-privat.ts).
+        outputFileTracingRoot: path.resolve(".."),
+        outputFileTracingIncludes: {
+          "/**/*": ["../bank/katalog.json", "../bank/p01.json", "../config/*.json", "./src/konten/*.md"],
+        },
+        outputFileTracingExcludes: {
+          "*": ["../bank/p0[2-9].json", "../bank/p[1-9][0-9].json", "../bank/gambar/**", "../bank/premium-*.md", "../bank/sample-*.json"],
+        },
+      };
 
 export default nextConfig;
