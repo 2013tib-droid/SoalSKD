@@ -35,6 +35,16 @@ export async function paketMilik(uid: string): Promise<string[]> {
 }
 
 /**
+ * Perangkat ini terdaftar di akun (`perangkat_akun/{uid}.daftar`, ditulis Cloud
+ * Function `daftarPerangkat`; batas 3 perangkat, functions/src/perangkat.ts).
+ */
+export async function perangkatTerdaftar(uid: string, idPerangkat: string | null | undefined): Promise<boolean> {
+  if (typeof idPerangkat !== "string" || !/^[A-Za-z0-9-]{16,64}$/.test(idPerangkat)) return false;
+  const daftar = (await getFirestore(app()).doc(`perangkat_akun/${uid}`).get()).get("daftar");
+  return Boolean(daftar) && typeof daftar === "object" && Object.prototype.hasOwnProperty.call(daftar, idPerangkat);
+}
+
+/**
  * Bucket Storage privat tempat bank soal berbayar (`bank/<id>.json`, diunggah
  * `tools/unggah-bank.sh`). Bawaan: bucket default proyek; App Hosting membacanya
  * dengan service account backend (ADC), client tidak pernah bisa (storage.rules).

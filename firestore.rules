@@ -100,6 +100,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Perangkat terdaftar per akun (batas 3). Ditulis HANYA oleh Cloud Functions
+    // (daftarPerangkat / lepasPerangkat); id perangkat tidak boleh terbaca client.
+    match /perangkat_akun/{uid} {
+      allow read, write: if false;
+    }
+
     // Pengaturan server. Diisi lewat Console.
     match /config/{docId} {
       allow read, write: if false;

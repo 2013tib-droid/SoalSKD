@@ -29,6 +29,13 @@ ebook di Storage **masih versi lama** sampai pemilik menjalankan (setelah branch
 
 `bank/katalog.json` tidak berubah (judul dan jumlah soal tetap).
 
+## Batas 3 perangkat per akun (2026-11-30): urutan deploy
+
+Server Next.js sekarang menolak paket berbayar dari perangkat yang belum terdaftar. Saat
+deploy: **Deploy backend target `functions` + `firestore` dulu** (function `daftarPerangkat`,
+`lepasPerangkat`, `unduhEbook` baru, rules `perangkat_akun`), **baru** situs pembeli. Kalau
+urutannya terbalik, pembeli tidak bisa membuka paket sampai functions ter-deploy.
+
 ## Sudah selesai
 
 - Pembelian otomatis lewat Mayar tanpa Gmail dan tanpa kode manual: kode, tes (emulator + Mayar tiruan), dan dokumen. Ringkasan lengkap: `docs/laporan-pembelian-otomatis.md`.

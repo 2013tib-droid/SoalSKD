@@ -133,7 +133,9 @@ const cekBayar = (token, orderId) => panggil('cekPembayaran', token, { orderId }
 const pesanan = async (id) => (await db.doc(`orders/${id}`).get()).data();
 const paketAkun = async (uid) => (await db.doc(`users/${uid}`).get()).data()?.paket ?? [];
 const jeda = (ms) => new Promise((r) => setTimeout(r, ms));
-const unduh = (token, edisi) => panggil('unduhEbook', token, edisi === undefined ? {} : { edisi });
+const HP = 'perangkat-uji-0001-abcdef';
+const unduh = (token, edisi, perangkat = HP) => panggil('unduhEbook', token, edisi === undefined ? { perangkat } : { edisi, perangkat });
+const daftarHP = (token, id, ganti) => panggil('daftarPerangkat', token, { id, nama: 'HP uji', ...(ganti ? { ganti } : {}) });
 
 // Storage REST sebagai client (rules berlaku).
 async function stGet(token, path) {
@@ -459,6 +461,9 @@ cek('akun tanpa paket → PERMISSION_DENIED', (await unduh(sari.token)).galat ==
 const gratisan = await daftar('gratis@contoh.test', true);
 await db.doc(`users/${gratisan.uid}`).set({ paket: ['p01'] });
 cek('hanya paket gratis p01 → PERMISSION_DENIED', (await unduh(gratisan.token)).galat === 'PERMISSION_DENIED');
+const tanpaHP = await unduh(andi.token);
+cek('pemilik bundel, perangkat belum terdaftar → PERMISSION_DENIED', tanpaHP.galat === 'PERMISSION_DENIED' && /perangkat/i.test(tanpaHP.pesan), tanpaHP);
+for (const a of [andi, budi]) await daftarHP(a.token, HP);
 const belumAda = await unduh(andi.token);
 cek('pemilik bundel, file belum diunggah → NOT_FOUND', belumAda.galat === 'NOT_FOUND', belumAda);
 cek('edisi tidak dikenal → INVALID_ARGUMENT', (await unduh(andi.token, 'edisi-9')).galat === 'INVALID_ARGUMENT');
@@ -497,7 +502,34 @@ cek('Bundel 1 saja tetap ditolak setelah edisi-2 diunggah', (await unduh(b1Saja.
 
 const satuPaket = await daftar('satu@contoh.test', true);
 await db.doc(`users/${satuPaket.uid}`).set({ paket: ['p03'] });
+await daftarHP(satuPaket.token, HP);
 cek('cukup satu paket bundel (p03) → boleh', typeof (await unduh(satuPaket.token)).hasil?.url === 'string');
+
+console.log('Batas perangkat');
+{
+  const pakai = await daftar('tiga-hp@contoh.test', true);
+  const id = (n) => `perangkat-uji-${n}-0000000000`;
+  cek('tanpa login → UNAUTHENTICATED', (await daftarHP(null, id(1))).galat === 'UNAUTHENTICATED');
+  cek('id tidak sah → INVALID_ARGUMENT', (await daftarHP(pakai.token, 'x')).galat === 'INVALID_ARGUMENT');
+  const hasil = [];
+  for (const n of [1, 2, 3]) hasil.push(await daftarHP(pakai.token, id(n)));
+  cek('tiga perangkat diterima', hasil.every((r) => r.hasil?.ok === true) && hasil[2].hasil.perangkat.length === 3 && hasil[2].hasil.maks === 3, hasil[2]);
+  cek('perangkat lama masuk lagi tetap boleh', (await daftarHP(pakai.token, id(1))).hasil?.ok === true);
+  const keempat = await daftarHP(pakai.token, id(4));
+  cek('perangkat ke-4 ditolak, daftar ditampilkan tanpa id', keempat.hasil?.ok === false && keempat.hasil.perangkat.length === 3
+    && !JSON.stringify(keempat.hasil).includes('perangkat-uji'), keempat);
+  const refLama = keempat.hasil.perangkat.find((p) => p.terakhirPada > 0)?.ref;
+  const ganti = await daftarHP(pakai.token, id(4), refLama);
+  cek('ganti satu perangkat → perangkat ke-4 masuk', ganti.hasil?.ok === true && ganti.hasil.perangkat.length === 3 && ganti.hasil.perangkat[0].ini, ganti);
+  const daftarDb = (await db.doc(`perangkat_akun/${pakai.uid}`).get()).data()?.daftar ?? {};
+  cek('tersimpan tepat 3 perangkat', Object.keys(daftarDb).length === 3 && id(4) in daftarDb);
+  const lepas = await panggil('lepasPerangkat', pakai.token, { id: id(4) });
+  cek('keluar akun melepas perangkat', lepas.hasil?.perangkat.length === 2);
+  const lain = lepas.hasil.perangkat[0].ref;
+  const lepasRef = await panggil('lepasPerangkat', pakai.token, { ref: lain, saya: id(1) });
+  cek('keluarkan perangkat lain lewat ref', lepasRef.hasil?.perangkat.length === 1);
+  cek('perangkat_akun tertutup dari client', (await fsGet(pakai.token, `perangkat_akun/${pakai.uid}`)) === 403);
+}
 
 console.log('Storage rules');
 cek('pemilik bundel tidak bisa membaca PDF langsung', (await stGet(andi.token, PATH_EBOOK)) === 403);

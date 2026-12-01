@@ -28,7 +28,7 @@ Format: `path` · fungsi · catatan pakai (props penting, varian)
 - `web/src/components/ujian/indikator-simpan.tsx` · status simpan otomatis (tersimpan / gagal)
 
 - `web/src/components/akun/ui.tsx` · `Kolom` (input 48px, teks 16px, label di atas), `KolomSandi` (tombol lihat 44px), `Pesan` (galat/sukses/info, ikon + teks), `TombolGoogle`, `Pemisah`, `Kerangka`, `tombolUtama`/`tombolSekunder`/`tautanTeks`, `tujuanAman(lanjut)`
-- `web/src/components/akun/kerangka-masuk.tsx` · `KerangkaMasuk` layar /masuk & /daftar: merek, sakelar segmen (bawa `?lanjut=`), manfaat, pratinjau grid ujian; dua kolom di desktop · props `mode`, `judul`, `keterangan`, `qLanjut`, `sakelar`
+- `web/src/components/akun/kerangka-masuk.tsx` · `KerangkaMasuk` layar /masuk & /daftar (mockup pemilik 2026-11-30): satu kolom max-w-lg, `LogoSoalSkd` + kembali, judul ber-`Sorot` (garis bawah `accent`) + ilustrasi papan klip, kartu form dengan sakelar segmen aktif `primary`, strip 4 manfaat ("Maksimal 3 perangkat" `accent-soft`), catatan batas perangkat · props `mode`, `judul` (ReactNode), `keterangan`, `qLanjut`, `sakelar`
 - `web/src/components/akun/menu-akun.tsx` · `MenuAkun`: "Masuk" (belum login) atau ikon akun → menu email, Aktivasi kode, Keluar; tidak tampil saat login mati · dipakai nav landing dan header /try-out
 - `web/src/components/beranda/kartu-ebook.tsx` · `KartuEbook` di daftar paket /try-out: satu kartu per edisi yang dimiliki (`edisiMilik(akun.paket)`, `EBOOK_EDISI` di `web/src/config/akses.ts`), tombol sekunder `DownloadSimple` → `akun.unduhEbook(edisi)` (signed URL dari function `unduhEbook`, hak edisi dicek server), state memuat / galat / info per kartu; build statis dibuang dari bundel lewat `process.env.STATIK !== "1"` di pemanggil
 - `web/src/components/ujian/gerbang-ujian.tsx` · `GerbangUjian` paket berbayar: minta soal ke server setelah login; status memuat / perlu masuk / belum punya / gagal; login mati = terkunci + tombol penawaran dan paket gratis
@@ -71,3 +71,6 @@ Format: `path` · fungsi · catatan pakai (props penting, varian)
 - `functions/src/pembayaran.ts` · keputusan bayar murni: `nilaiTransaksi` (lunas hanya bila status "paid" + id/nominal/produk/orderId cocok), `statusBerikut` (monoton: aktif/dicabut/gagal tidak berubah otomatis)
 - `functions/scripts/admin.mjs` · alat admin pemilik: `kode`, `cari`, `cabut-pesanan`, `cabut-kode` (tanpa endpoint publik)
 - `web/scripts/cek-bocor.mjs` · gagal bila id/teks/pembahasan/SVG paket berbayar ada di `out/` atau `.next/static`
+- `web/src/components/logo.tsx` `LogoSoalSkd` · monogram SKD pemilik (`web/src/aset/logo-skd.png`) di ubin putih (tetap putih di mode gelap) + nama · dipakai landing dan /masuk
+- `web/src/components/akun/perangkat-akun.tsx` `DaftarPerangkat` · daftar perangkat akun (ikon, nama, "Perangkat ini"/terakhir aktif) + tombol per perangkat lain · dipakai pilihan "akun penuh" di /masuk dan bagian Perangkat di /akun
+- `web/src/components/akun/ui.tsx` `Kolom`/`KolomSandi` prop `ikon` (ikon kiri), `TombolGoogle` prop `label` + logo G berwarna, `Pemisah` prop `teks`

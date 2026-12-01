@@ -63,6 +63,15 @@ await getStorage(app).bucket(BUCKET).file('bank/p02.json').save(readFileSync(pat
 const pemilik = await daftar('pemilik-web@contoh.test');
 const bukan = await daftar('bukan-pemilik-web@contoh.test');
 await db.doc(`users/${pemilik.uid}`).set({ paket: ['p02', 'p03', 'p04'] });
+// Perangkat terdaftar (ditulis Cloud Function daftarPerangkat di produksi).
+const HP = 'perangkat-uji-web-000001';
+await db.doc(`perangkat_akun/${pemilik.uid}`).set({ daftar: { [HP]: { nama: 'HP uji', dibuatPada: 1, terakhirPada: 1 } } });
+
+test('pemilik paket dari perangkat yang tidak terdaftar → perangkat-lain, tanpa soal', async () => {
+  assert.deepEqual(await muatUjianBerbayar('p02', pemilik.token), { status: 'perangkat-lain' });
+  assert.deepEqual(await muatUjianBerbayar('p02', pemilik.token, 'perangkat-asing-000000000'), { status: 'perangkat-lain' });
+  assert.deepEqual(await nilaiUjian('p02', {}, pemilik.token, 'perangkat-asing-000000000'), { status: 'perangkat-lain' });
+});
 
 test('tanpa login → perlu-masuk', async () => {
   assert.deepEqual(await muatUjianBerbayar('p02', null), { status: 'perlu-masuk' });
@@ -84,7 +93,7 @@ test('pemilik Bundel 1 tidak bisa membuka paket Bundel 2', async () => {
 });
 
 test('pemilik → soal dari Storage privat, tanpa kunci/pembahasan; gambar figural ikut', async () => {
-  const r = await muatUjianBerbayar('p02', pemilik.token);
+  const r = await muatUjianBerbayar('p02', pemilik.token, HP);
   assert.equal(r.status, 'ok');
   if (r.status !== 'ok') return;
   assert.equal(r.soal.length, JUMLAH);
@@ -102,13 +111,13 @@ test('pemilik → soal dari Storage privat, tanpa kunci/pembahasan; gambar figur
 });
 
 test('pemilik → penilaian di server dengan kunci', async () => {
-  const r = await nilaiUjian('p02', {}, pemilik.token);
+  const r = await nilaiUjian('p02', {}, pemilik.token, HP);
   assert.equal(r.status, 'ok');
   if (r.status === 'ok') assert.equal(r.hasil.items.length, JUMLAH);
 });
 
 test('pemilik paket yang belum diunggah ke Storage → tidak-ada (tidak membaca repo)', async () => {
-  assert.deepEqual(await muatUjianBerbayar('p03', pemilik.token), { status: 'tidak-ada' });
+  assert.deepEqual(await muatUjianBerbayar('p03', pemilik.token, HP), { status: 'tidak-ada' });
 });
 
 test('client tidak bisa membaca bank privat di Storage', async () => {

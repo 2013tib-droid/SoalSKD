@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, CheckCircle, Eye, EyeSlash, GoogleLogo, Info, WarningCircle } from "@phosphor-icons/react";
+import { ArrowLeft, CheckCircle, Eye, EyeSlash, Info, WarningCircle, type Icon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
 
@@ -48,22 +48,31 @@ export function Kartu({ children, aksen = false }: { children: ReactNode; aksen?
   );
 }
 
-type PropsKolom = InputHTMLAttributes<HTMLInputElement> & { label: string; petunjuk?: string };
+type PropsKolom = InputHTMLAttributes<HTMLInputElement> & { label: string; petunjuk?: string; ikon?: Icon };
 
-/** Input 48px, teks 16px (iOS tidak zoom), label di atas. */
-export function Kolom({ label, petunjuk, className = "", ...props }: PropsKolom) {
+/** Ikon dekoratif di sisi kiri input. */
+function IkonKolom({ ikon: Ikon }: { ikon?: Icon }) {
+  if (!Ikon) return null;
+  return <Ikon size={20} aria-hidden className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-text-muted" />;
+}
+
+/** Input 48px, teks 16px (iOS tidak zoom), label di atas, ikon kiri opsional. */
+export function Kolom({ label, petunjuk, ikon, className = "", ...props }: PropsKolom) {
   const id = useId();
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="title-4">
         {label}
       </label>
-      <input
-        id={id}
-        aria-describedby={petunjuk ? `${id}-p` : undefined}
-        className={`body-5 h-12 w-full rounded-lg border border-border bg-surface px-4 text-text placeholder:text-text-muted ${className}`}
-        {...props}
-      />
+      <div className="relative">
+        <IkonKolom ikon={ikon} />
+        <input
+          id={id}
+          aria-describedby={petunjuk ? `${id}-p` : undefined}
+          className={`body-5 h-12 w-full rounded-lg border border-border bg-surface pr-4 text-text placeholder:text-text-muted ${ikon ? "pl-12" : "pl-4"} ${className}`}
+          {...props}
+        />
+      </div>
       {petunjuk && (
         <p id={`${id}-p`} className="caption-4 text-text-muted">
           {petunjuk}
@@ -73,7 +82,11 @@ export function Kolom({ label, petunjuk, className = "", ...props }: PropsKolom)
   );
 }
 
-export function KolomSandi({ label = "Kata sandi", ...props }: Omit<PropsKolom, "type" | "label"> & { label?: string }) {
+export function KolomSandi({
+  label = "Kata sandi",
+  ikon,
+  ...props
+}: Omit<PropsKolom, "type" | "label"> & { label?: string }) {
   const id = useId();
   const [lihat, setLihat] = useState(false);
   return (
@@ -82,10 +95,11 @@ export function KolomSandi({ label = "Kata sandi", ...props }: Omit<PropsKolom, 
         {label}
       </label>
       <div className="relative">
+        <IkonKolom ikon={ikon} />
         <input
           id={id}
           type={lihat ? "text" : "password"}
-          className="body-5 h-12 w-full rounded-lg border border-border bg-surface pr-12 pl-4 text-text"
+          className={`body-5 h-12 w-full rounded-lg border border-border bg-surface pr-12 text-text placeholder:text-text-muted ${ikon ? "pl-12" : "pl-4"}`}
           {...props}
         />
         <button
@@ -113,20 +127,40 @@ export function Pesan({ jenis, children }: { jenis: "galat" | "sukses" | "info";
   );
 }
 
-export function TombolGoogle({ onClick, memuat }: { onClick: () => void; memuat: boolean }) {
+/** Logo "G" Google berwarna (pedoman merek tombol login Google). */
+function LogoGoogle() {
+  return (
+    <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden>
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
+  );
+}
+
+export function TombolGoogle({
+  onClick,
+  memuat,
+  label = "Masuk dengan Google",
+}: {
+  onClick: () => void;
+  memuat: boolean;
+  label?: string;
+}) {
   return (
     <button type="button" onClick={onClick} disabled={memuat} className={tombolSekunder}>
-      <GoogleLogo size={20} weight="bold" aria-hidden />
-      {memuat ? "Menghubungkan ke Google…" : "Masuk dengan Google"}
+      <LogoGoogle />
+      {memuat ? "Menghubungkan ke Google…" : label}
     </button>
   );
 }
 
-export function Pemisah() {
+export function Pemisah({ teks = "atau" }: { teks?: string }) {
   return (
     <div className="caption-4 flex items-center gap-3 text-text-muted" aria-hidden>
       <span className="h-px flex-1 bg-border" />
-      atau
+      {teks}
       <span className="h-px flex-1 bg-border" />
     </div>
   );
