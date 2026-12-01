@@ -74,4 +74,4 @@ Format: `path` · fungsi · catatan pakai (props penting, varian)
 - `web/src/components/logo.tsx` `LogoSoalSkd` · monogram SKD pemilik (`web/src/aset/logo-skd.png`) di ubin putih (tetap putih di mode gelap) + nama · dipakai landing dan /masuk
 - `web/src/components/akun/perangkat-akun.tsx` `DaftarPerangkat` · daftar perangkat akun (ikon, nama, "Perangkat ini"/terakhir aktif) + tombol per perangkat lain · dipakai pilihan "akun penuh" di /masuk dan bagian Perangkat di /akun
 - `web/src/components/akun/ui.tsx` `Kolom`/`KolomSandi` prop `ikon` (ikon kiri), `TombolGoogle` prop `label` + logo G berwarna, `Pemisah` prop `teks`
-- `pemasaran/cover-bundel-1.html` · cover produk Mayar 1080×1080 (PNG 2x), gaya promo landing; render ulang dengan Playwright screenshot viewport 1080, deviceScaleFactor 2
+- `pemasaran/cover-bundel-{1,2}.html` · cover produk Mayar 1080×1080 (PNG 2x), gaya promo landing; render ulang dengan Playwright screenshot viewport 1080, deviceScaleFactor 2
