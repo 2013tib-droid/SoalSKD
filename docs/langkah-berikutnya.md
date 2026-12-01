@@ -13,6 +13,9 @@
   Token Creator untuk `680694390638-compute@developer.gserviceaccount.com` (muncul setelah Functions
   pertama), OAuth consent (tautan /privasi, /syarat), isi `web/src/config/legal.ts`, repo SoalSKD privat,
   uji beli, `PENJUALAN_DIBUKA`.
+- Toko Mayar: subdomain `https://edupay.myr.id/` (bersama petualanganpintar.com). Kode tidak
+  menyimpan domain toko (tautan bayar dari respons API), tapi API key Mayar wajib dibuat setelah
+  subdomain ini aktif.
 
 Status per 2026-11-25. Baca ini dulu di sesi baru.
 

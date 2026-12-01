@@ -128,6 +128,8 @@ menu API dan Webhook setelah KYC/verifikasi toko disetujui.
    (dibutuhkan untuk membuat tagihan; docs Mayar: Read Only hanya untuk GET).
 2. Salin kuncinya ke Notepad sementara. Kunci ini hanya akan disimpan di Secret Manager.
 3. Docs Mayar: mengganti domain/subdomain toko butuh API key baru.
+   Subdomain toko sekarang `edupay.myr.id` (2026-12-01, dipakai bersama petualanganpintar.com).
+   Buat API key **setelah** subdomain ini aktif; key yang dibuat sebelumnya harus diganti.
 
 ### 6b. Webhook Token Mayar
 
