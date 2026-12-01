@@ -1,5 +1,19 @@
 # Langkah berikutnya (catatan serah terima)
 
+## Status deploy 2026-12-01
+
+- Proyek Firebase `soalskd-id` (Blaze, kredit uji coba $300 / 90 hari: aktifkan akun penuh sebelum jualan).
+  Firestore, Storage, Functions di Jakarta; Auth email + Google aktif.
+- Situs App Hosting `soalskd-web` (live branch `produksi`) jalan di
+  `https://soalskd-web--soalskd-id.asia-southeast1.hosted.app`. Domain `soalskd.web.id`: DNS di
+  Cloudflare (semua DNS only), nameserver IDwebhost → Cloudflare sudah diganti; tunggu status Connected.
+- Sudah deploy: aturan Firestore dan Storage. Bank p02–p07 dan ebook Edisi 1/2 sudah di Storage
+  (tombol Actions "Unggah ke Storage" di `SoalSKD-bank`).
+- Belum: Cloud Functions (menunggu KYC Mayar + secret `MAYAR_API_KEY`, `MAYAR_WEBHOOK_TOKEN`), peran
+  Token Creator untuk `680694390638-compute@developer.gserviceaccount.com` (muncul setelah Functions
+  pertama), OAuth consent (tautan /privasi, /syarat), isi `web/src/config/legal.ts`, repo SoalSKD privat,
+  uji beli, `PENJUALAN_DIBUKA`.
+
 Status per 2026-11-25. Baca ini dulu di sesi baru.
 
 ## Kisi-kisi SKD 2026 (2026-11-28): butuh tindakan pemilik

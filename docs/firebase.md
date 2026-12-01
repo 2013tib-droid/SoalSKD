@@ -297,6 +297,11 @@ tombol unduh menjawab "Tautan unduhan belum bisa dibuat".
 
 ### 10c. Buat PDF lalu unggah
 
+**Cara termudah (dipakai sejak 2026-12-01):** repo `SoalSKD-bank` → tab **Actions → Unggah ke Storage →
+Run workflow** (`apa`: semua / bank / ebook; dry run dulu). Workflow memvalidasi bank, menyiapkan
+`bank/<id>.json`, membuat kedua PDF, lalu mengunggah ke `soalskd-id.firebasestorage.app` dengan secret
+`FIREBASE_SERVICE_ACCOUNT` di repo itu. Jalankan ulang setiap kali soal berbayar berubah. Cara manual di bawah tetap bisa.
+
 Di komputer dengan Node 22, Python 3, Chromium (Playwright), dan
 [gcloud CLI](https://cloud.google.com/sdk/docs/install) yang sudah `gcloud auth login`
 dengan akun pemilik proyek:
