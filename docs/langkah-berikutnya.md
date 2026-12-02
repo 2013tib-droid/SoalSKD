@@ -9,9 +9,15 @@
   Cloudflare (semua DNS only), nameserver IDwebhost → Cloudflare sudah diganti; tunggu status Connected.
 - Sudah deploy: aturan Firestore dan Storage. Bank p02–p07 dan ebook Edisi 1/2 sudah di Storage
   (tombol Actions "Unggah ke Storage" di `SoalSKD-bank`).
-- Belum: Cloud Functions (menunggu KYC Mayar + secret `MAYAR_API_KEY`, `MAYAR_WEBHOOK_TOKEN`), peran
-  Token Creator untuk `680694390638-compute@developer.gserviceaccount.com` (muncul setelah Functions
-  pertama), OAuth consent (tautan /privasi, /syarat), isi `web/src/config/legal.ts`, repo SoalSKD privat,
+- 2026-12-02: KYC Mayar disetujui; secret `MAYAR_API_KEY` + `MAYAR_WEBHOOK_TOKEN` dibuat; Cloud Functions +
+  rules Firestore ter-deploy (API Extensions, Eventarc, Run, Pub/Sub, Secret Manager, IAM Credentials,
+  Cloud Billing diaktifkan manual); Token Creator untuk compute SA ditambahkan; `produksi` = branch utama.
+- Akun Mayar (`edupay`) dipakai bersama game edukasi: URL webhook tetap ke `petualangan-pintar`, jadi
+  SoalSKD mengandalkan cek otomatis saat kembali ke `/akun?pesanan=` + tombol Cek Status. Saat uji beli,
+  pastikan webhook game mengabaikan transaksi SoalSKD. Tautan produk `edupay.myr.id/pl/soalskd-...`
+  jangan dibagikan (tidak terikat akun).
+- Branch utama repo ini `claude/skd-stan-resource-analysis-c10e5n` (tidak ada `main`).
+- Belum: OAuth consent (tautan /privasi, /syarat), isi `web/src/config/legal.ts`, repo SoalSKD privat,
   uji beli, `PENJUALAN_DIBUKA`.
 
 Status per 2026-11-25. Baca ini dulu di sesi baru.
