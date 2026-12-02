@@ -66,6 +66,9 @@
   --color-danger: #f87171;
   --color-success: #4ade80;
   --color-overlay: rgba(0, 0, 0, 0.6);
+  --color-accent: #fbbf24;
+  --color-on-accent: #000000;
+  --color-accent-soft: #3a2e0a;
   color-scheme: dark;
 }
 
