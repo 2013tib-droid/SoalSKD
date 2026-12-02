@@ -442,6 +442,7 @@ export function pesanGalat(e: unknown, cadangan = "Kode belum bisa diproses. Cob
     case "functions/unauthenticated":
       return "Sesi login habis. Masuk lagi lalu coba lagi.";
     default:
-      return "Ada gangguan. Coba lagi sebentar lagi.";
+      // Kode ikut tampil supaya pembeli/pemilik bisa melaporkannya (tanpa data pribadi).
+      return `Ada gangguan. Coba lagi sebentar lagi.${kode ? ` (kode: ${kode})` : ""}`;
   }
 }
