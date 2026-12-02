@@ -66,7 +66,9 @@ jobs:
           [ -n "$PROJECT" ] || { echo "::error::Variable FIREBASE_PROJECT_ID belum diisi."; exit 1; }
           # Parameter non-rahasia untuk functions (defineString). Rahasia ada di Secret Manager.
           printf 'URL_SITUS=%s\n' "$URL_SITUS" > functions/.env
-          if [ -n "$MAYAR_API_BASE" ]; then printf 'MAYAR_API_BASE=%s\n' "$MAYAR_API_BASE" >> functions/.env; fi
+          # Selalu ditulis: firebase deploy --non-interactive menolak parameter tanpa nilai
+          # di .env walaupun defineString punya default. Kosong = produksi.
+          printf 'MAYAR_API_BASE=%s\n' "${MAYAR_API_BASE:-https://api.mayar.id/hl/v2}" >> functions/.env
           # Di luar folder kerja supaya tidak mungkin ikut ter-deploy.
           printf '%s' "$SA" > "$RUNNER_TEMP/service-account.json"
 
