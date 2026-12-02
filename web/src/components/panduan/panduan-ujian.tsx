@@ -303,23 +303,20 @@ export function PratinjauHasil({
   );
 }
 
-/** Panduan "Cara membaca layar ujian" yang bisa dibuka-tutup, dipasang di /try-out sebelum memilih paket. */
+/** Panduan "Cara mengerjakan try out" yang bisa dibuka-tutup, di bagian bawah /try-out. */
 export function PanduanUjian({ soal, data }: { soal: Omit<SoalUjian, "id">; data: InfoPratinjau }) {
   return (
-    <details className="group rounded-xl border border-border bg-surface">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl p-4 transition-colors duration-300 ease-[var(--ease-out-house)] hover:bg-surface-muted [&::-webkit-details-marker]:hidden">
-        <Info size={20} aria-hidden className="shrink-0 text-primary" />
-        <span className="flex flex-1 flex-col">
-          <span className="title-3">Cara membaca layar ujian</span>
-          <span className="caption-4 text-text-muted">Baca sebentar sebelum mulai, terutama kalau baru pertama kali.</span>
-        </span>
+    <details className="group border-y border-border">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 py-3 transition-colors duration-300 ease-[var(--ease-out-house)] hover:text-text [&::-webkit-details-marker]:hidden">
+        <Info size={20} aria-hidden className="shrink-0 text-text-muted" />
+        <span className="body-6 flex-1 text-text-muted">Cara mengerjakan try out</span>
         <CaretDown
           size={20}
           aria-hidden
           className="shrink-0 text-text-muted transition-transform duration-300 ease-[var(--ease-out-house)] group-open:rotate-180"
         />
       </summary>
-      <div className="flex flex-col gap-6 border-t border-border p-4">
+      <div className="flex flex-col gap-6 pb-4">
         <p className="body-6 text-pretty text-text-muted">
           Cocokkan nomor bulat di gambar dengan keterangan bernomor sama.
         </p>

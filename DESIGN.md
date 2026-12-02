@@ -196,7 +196,7 @@ Asumsi stack: Next.js + Tailwind. Token dipetakan ke variabel CSS (`--color-prim
 
 Tanpa bayangan dekoratif. Kedalaman ditunjukkan dengan border dan perbedaan `surface` / `surface-muted`. Hanya bottom sheet dan dialog yang memakai overlay `rgba(0,0,0,0.4)`.
 
-**Pengecualian landing (`/`) saja:** latar hero boleh bercahaya biru lembut (`primary/7%` + blob blur), mockup HP miring 4° dengan bayangan biru, strip angka dan banner CTA berbayangan biru lembut, banner CTA bergradien `primary` → `primary-hover` (gelap: blue-800 → blue-950, teks putih). Aksen kuning `accent` (#FBBF24, `accent-soft` untuk badge) hanya untuk dekorasi landing: garis coret, kilau, badge, harga di banner. Layar aplikasi tetap datar.
+**Pengecualian landing (`/`) saja:** latar hero boleh bercahaya biru lembut (`primary/7%` + blob blur), mockup HP miring 4° dengan bayangan biru, strip angka dan banner CTA berbayangan biru lembut, banner CTA bergradien `primary` → `primary-hover` (gelap: blue-800 → blue-950, teks putih). Aksen kuning `accent` (#FBBF24, `accent-soft` untuk badge) hanya untuk dekorasi landing: garis coret, kilau, badge, harga di banner. Layar aplikasi tetap datar; satu pengecualian warna: pita kartu bundel genap di /try-out memakai `accent-soft` + teks `warning` (bundel ganjil `primary/10`), tetap tanpa bayangan/gradien.
 
 Section landing selalu terlihat sejak render server (tanpa animasi muncul saat di-scroll), supaya screenshot, cetak, dan alat audit melihat isi yang sama dengan pengguna. Tombol di header landing ("Try Out" ke /try-out) bergaya sekunder; satu-satunya tombol biru di layar pertama adalah CTA utama hero.
 
