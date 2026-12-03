@@ -1,13 +1,13 @@
 "use client";
 
-import { CheckCircle, ShoppingBag } from "@phosphor-icons/react";
+import { CheckCircle, Info, ShoppingBag } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { dibatalkan, pesanGalat, useAkun } from "./auth";
 import { CatatanAman, LangkahBayar } from "./status-pembelian";
 import { Kartu, Kerangka, LayarAkun, Pemisah, Pesan, tautanTeks, TombolGoogle, tombolSekunder, tombolUtama } from "./ui";
-import { penawaranUntuk, PENJUALAN_DIBUKA } from "@/config/landing";
+import { penawaranUntuk, PENJUALAN_DIBUKA, TOKO_MAYAR } from "@/config/landing";
 import { DAFTAR_PRODUK, PRODUK, type IdProduk } from "@/config/produk";
 
 const JUDUL = "Beli bundel";
@@ -200,6 +200,12 @@ export function LayarBeli() {
       {ringkasan}
       <Kartu>
         <LangkahBayar />
+        <p className="body-6 flex items-start gap-3 rounded-xl bg-primary/8 px-4 py-3 text-text">
+          <Info size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+          <span>
+            Pembayaran diproses lewat Mayar atas nama toko <span className="title-4">{TOKO_MAYAR}</span>, pengelola SoalSKD.
+          </span>
+        </p>
         {kabar && <Pesan jenis={kabar.jenis}>{kabar.teks}</Pesan>}
         <button type="button" onClick={bayar} disabled={proses !== null} aria-busy={proses === "bayar"} className={tombolUtama}>
           <ShoppingBag size={20} aria-hidden />
