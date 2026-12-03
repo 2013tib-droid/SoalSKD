@@ -11,7 +11,7 @@
  */
 import { randomInt } from 'node:crypto';
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
-import { nilaiTransaksi, samarkanEmail, statusBerikut, type HasilVerifikasi, type StatusPesanan } from './pembayaran';
+import { nilaiTransaksi, nilaiTransaksiTautan, samarkanEmail, statusBerikut, type HasilVerifikasi, type StatusPesanan } from './pembayaran';
 import { isProduk, paketDariProduk, PRODUK, type IdProduk } from './produk';
 
 // --- Kode aktivasi cadangan ---------------------------------------------------
@@ -65,8 +65,12 @@ export type Pesanan = {
   amount: number;
   currency: 'IDR';
   status: StatusPesanan;
+  /** Jalur `tautan`: id Payment Link. Pesanan lama: id Single Payment Request. */
   mayarPaymentId: string | null;
+  /** Jalur `tautan`: baru diisi setelah lunas. Pesanan lama: diisi saat dibuat. */
   mayarTransactionId: string | null;
+  /** Tidak ada = pesanan lama (Single Payment Request, sebelum 2026-12-03). */
+  jalur?: 'tautan';
   link: string | null;
   expiresAt: number;
   createdAt: number;
@@ -123,7 +127,13 @@ export async function terapkanVerifikasi(
       ubah.perluTinjau = true;
       ubah.problem = `tidak-cocok-${hasil.alasan}`;
     }
+    if (hasil.jenis === 'lunas' && hasil.ganda) {
+      // Lebih dari satu pembayaran lunas untuk satu pesanan: akses tetap sekali, sisanya dikembalikan manual.
+      ubah.perluTinjau = true;
+      ubah.problem = 'bayar-ganda';
+    }
     if (berikanAkses && hasil.jenis === 'lunas') {
+      if (p.jalur === 'tautan' && hasil.transaksiId) ubah.mayarTransactionId = hasil.transaksiId;
       const beda = hasil.emailPembayar !== null && hasil.emailPembayar !== p.email;
       Object.assign(ubah, {
         paidAt: Date.now(),
@@ -148,12 +158,20 @@ export async function terapkanVerifikasi(
   });
 }
 
-/** Menilai respons API terhadap pesanan tersimpan (tanpa menulis apa pun). */
+/** Menilai respons API terhadap pesanan tersimpan (tanpa menulis apa pun). Jalur lama: satu transaksi. */
 export function nilaiUntukPesanan(orderId: string, p: Pesanan, trx: unknown | null): HasilVerifikasi {
   if (trx === null) return { jenis: 'tidak-diketahui', alasan: 'transaksi-tidak-ditemukan' };
   return nilaiTransaksi(
     { orderId, mayarTransactionId: p.mayarTransactionId ?? '', mayarPaymentId: p.mayarPaymentId ?? '', amount: p.amount },
     trx,
+  );
+}
+
+/** Jalur Payment Link: menilai semua calon transaksi tautan pesanan (respons `GET /transactions/{id}` yang terbaca). */
+export function nilaiTautanUntukPesanan(orderId: string, p: Pesanan, daftar: unknown[]): HasilVerifikasi {
+  return nilaiTransaksiTautan(
+    { orderId, mayarTransactionId: '', mayarPaymentId: p.mayarPaymentId ?? '', amount: p.amount, jalur: 'tautan' },
+    daftar,
   );
 }
 

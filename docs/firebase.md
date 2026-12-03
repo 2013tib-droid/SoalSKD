@@ -10,12 +10,18 @@ Pembelian normal **tanpa kode dan tanpa email dari kita** (keputusan 2026-11-24)
 1. Pembeli menekan **Beli** pada Bundel 1 (p02–p04) atau Bundel 2 (p05–p07), masing-masing
    Rp9.900, lalu **masuk** (Google diutamakan; email + sandi harus terverifikasi).
 2. Server (`buatPesanan`) membuat pesanan `orders/{orderId}` yang terikat ke uid akun itu,
-   lalu meminta Mayar membuat **Single Payment Request** (`POST /payments/create`,
-   `extraData.orderId`, email akun, nominal dari `functions/src/produk.ts`). Pembeli
-   diarahkan ke halaman bayar Mayar (QRIS/e-wallet).
+   lalu meminta Mayar membuat **Payment Link khusus pesanan itu**
+   (`POST /products/payment-link/create`: nama "SoalSKD Bundel n", sampul
+   `/sampul-mayar.png`, nominal dari `functions/src/produk.ts`, `limit: 1`, `expiredAt` 24 jam,
+   `redirectUrl` ke `/akun?pesanan=…`). Pembeli diarahkan ke halaman bayar Mayar (QRIS/e-wallet).
+   Sejak 2026-12-03; sebelumnya Single Payment Request, yang halamannya menampilkan nama
+   pribadi pemilik akun Mayar di "From". Pesanan lama tetap diverifikasi lewat jalur lama.
 3. Setelah bayar, Mayar memanggil webhook `mayarWebhook` dan/atau pembeli kembali ke
    `/akun?pesanan=…` lalu menekan **Cek Status Pembayaran** (`cekPembayaran`). Keduanya hanya
-   **pemicu**: server menanyakan status ke API Mayar (`GET /transactions/{id}`) dengan API key.
+   **pemicu**: server mencari transaksi tautan itu (`GET /products/{id}` +
+   `/transactions`) lalu menanyakan statusnya (`GET /transactions/{id}`) dengan API key;
+   `paymentLink.id` wajib sama dengan tautan pesanan. Setelah lunas tautan ditutup
+   (`POST /products/{id}/close`).
 4. Lunas + nominal, produk, dan id cocok → satu transaksi Firestore: pesanan `aktif` dan
    paket masuk ke `users/{uid}.paket`. Webhook palsu, redirect browser, atau screenshot tidak
    pernah membuka akses.
@@ -25,7 +31,7 @@ Pembelian normal **tanpa kode dan tanpa email dari kita** (keputusan 2026-11-24)
    kompensasi), dibuat pemilik lewat alat admin dan ditukar di `/aktivasi`.
 
 ```
-Pembeli ──login──▶ /beli ──buatPesanan──▶ Cloud Functions ──POST /payments/create──▶ Mayar
+Pembeli ──login──▶ /beli ──buatPesanan──▶ Cloud Functions ──POST /products/payment-link/create──▶ Mayar
    │                                         │  orders/{id} (uid, harga)              │
    │◀────────── tautan bayar ────────────────┘                                        │
    │──────────────────────── bayar QRIS/e-wallet ────────────────────────────────────▶│
@@ -50,7 +56,7 @@ Yang dipakai:
 | Buat pesanan, cek bayar, webhook Mayar, tukar kode, unduh ebook | Cloud Functions | Jakarta (`asia-southeast2`) |
 | File ebook PDF + bank soal berbayar (privat) | Cloud Storage for Firebase | Jakarta (`asia-southeast2`) |
 | Situs (Next.js dengan server) | Firebase App Hosting | Singapura (`asia-southeast1`) |
-| Pembayaran, tagihan, bukti bayar | Mayar (Single Payment Request + API transaksi) | — |
+| Pembayaran, halaman bayar, bukti bayar | Mayar (Payment Link per pesanan + API transaksi) | — |
 
 Tidak ada Gmail, SMTP, App Password, atau layanan email pihak ketiga.
 Proyek Firebase-nya **terpisah** dari game edukasi.
@@ -217,8 +223,10 @@ setelah dicoba di alamat App Hosting.
 
 ## 9. Mayar
 
-Checkout dibuat per pesanan lewat API (Single Payment Request), jadi **tidak perlu** membuat
-halaman produk di Mayar dan tidak ada pemetaan nama produk. Harga ada di
+Checkout dibuat per pesanan lewat API (Payment Link, satu per pesanan), jadi **tidak perlu** membuat
+halaman produk di Mayar dan tidak ada pemetaan nama produk. Daftar Produk di dasbor Mayar akan
+berisi satu Payment Link per pesanan ("SoalSKD Bundel n"); jangan dibagikan atau diedit. Sampul
+bisa diganti lewat env opsional `MAYAR_SAMPUL` (URL https) di `functions/.env`. Harga ada di
 `functions/src/produk.ts` (`harga`) dan tampilannya di `web/src/config/landing.ts`
 (`PENAWARAN`); ubah keduanya bersamaan.
 

@@ -5,6 +5,36 @@ Status: **diimplementasikan dan diuji di emulator dengan server Mayar tiruan.** 
 dengan Mayar sungguhan dan Firebase produksi **belum pernah dijalankan** (backend belum
 di-deploy, belum ada transaksi sungguhan).
 
+## Perubahan 2026-12-03: Payment Link per pesanan (menggantikan Single Payment Request)
+
+Alasan: halaman Single Payment Request menampilkan nama pribadi pemilik akun Mayar di bagian
+"From". Payment Link menampilkan produk (nama, sampul, deskripsi). Akun Mayar EduPay, API key,
+webhook, dan secret tetap sama. Docs dibaca 2026-12-03 (genericlink/createpaymentlink,
+product/detail, product/transactions, product/changestatus, transaction/detail, migration-from-v1).
+
+| Hal | Single Payment Request (lama) | Payment Link (baru) |
+|---|---|---|
+| Buat | `POST /payments/create` + `extraData.orderId` + email akun | `POST /products/payment-link/create`: `name` "SoalSKD Bundel n", `amount` dari `produk.ts`, `coverImage` `${URL_SITUS}/sampul-mayar.png` (atau env `MAYAR_SAMPUL`), `limit: 1`, `expiredAt` 24 jam, `redirectUrl` `/akun?pesanan=…`; email akun **tidak** dikirim |
+| Respons | `id`, `transactionId`, `link` | `id`, `link` (id transaksi baru ada setelah pembeli membayar) |
+| Pengikat pesanan | `mayar_ref/{transactionId}` + `{paymentId}` | `mayar_ref/{id tautan}`, `orders.jalur = 'tautan'` |
+| Verifikasi | `GET /transactions/{id}` | Calon id dari `GET /products/{id}` (`transactions[].id`), `GET /products/{id}/transactions` (`paymentLinkTransactionId`, `transactionId`) dan isi webhook → masing-masing `GET /transactions/{id}`; **wajib `paymentLink.id` = id tautan**, status `paid`, nominal sama. Calon milik tautan lain diabaikan (bukan menggagalkan). |
+| Setelah lunas | — | `mayarTransactionId` diisi; tautan ditutup `POST /products/{id}/close` (gagal menutup tidak membatalkan akses) |
+| Bayar ganda | Tidak mungkin (satu transaksi) | `limit: 1` + tautan ditutup; bila tetap terjadi: akses sekali, pesanan `problem: bayar-ganda` / `mayar_events.hasil: aktif-transaksi-lain-tinjau` → kembalikan dana manual |
+
+Pesanan lama (tanpa `jalur`) tetap diverifikasi lewat jalur lama. Tes: 10 unit baru, skenario
+emulator ditulis ulang untuk tautan (termasuk transaksi tautan lain lewat webhook, cek tanpa
+webhook, bayar ganda, sampul ditolak, pesanan lama).
+
+**Belum terbukti di Mayar sungguhan** (uji di sandbox atau satu pembelian Rp9.900):
+format `coverImage` (docs tidak menyebut URL/base64/id; bila ditolak 400, dibuat ulang tanpa
+sampul), arti `limit` saat pembayaran pertama masih tertunda, isi `productId` webhook untuk
+Payment Link (diharapkan = id tautan; kalau tidak, cek status tetap berjalan lewat tombol), dan
+apakah halaman Payment Link benar-benar tidak menampilkan nama pemilik. Nama akun Mayar
+tidak bisa diubah (terikat nama rekening), jadi nama itu masih mungkin muncul di email bukti
+bayar atau portal pelanggan Mayar (`merchantName` = "Your Account name"); periksa saat uji beli.
+Detail transaksi Mayar memisahkan `user.name` ("Merchant store name") dari `user.account.name`,
+jadi nama toko/bisnis kemungkinan bisa diatur terpisah.
+
 ## 0. Verifikasi kemampuan Mayar (docs.mayar.id, dibaca langsung 2026-11-24)
 
 | Kemampuan | Status | Sumber |

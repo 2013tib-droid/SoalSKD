@@ -63,7 +63,10 @@ const bayar = (trxId, extra = {}) => ({
 
 // --- Server Mayar tiruan (alamatnya di .env.local: MAYAR_API_BASE) -----------
 const KUNCI_API = readFileSync(new URL('../.secret.local', import.meta.url), 'utf8').match(/MAYAR_API_KEY=(.*)/)[1].trim();
-const mayar = { trx: new Map(), bayar: new Map(), tersembunyi: new Set(), dibuat: [], panggilan: 0, mati: false, tolakRedirect: false, n: 0 };
+const mayar = {
+  trx: new Map(), bayar: new Map(), produk: new Map(), tersembunyi: new Set(), dibuat: [], ditutup: [],
+  panggilan: 0, mati: false, tolakSampul: false, n: 0,
+};
 const server = createServer(async (req, res) => {
   mayar.panggilan++;
   const kirim = (status, isi) => {
@@ -74,28 +77,43 @@ const server = createServer(async (req, res) => {
   if (mayar.mati) return kirim(503, { statusCode: 500, messages: 'Error' });
   let raw = '';
   for await (const c of req) raw += c;
-  if (req.method === 'POST' && req.url === '/hl/v2/payments/create') {
+  const url = req.url.split('?')[0];
+  if (req.method === 'POST' && url === '/hl/v2/products/payment-link/create') {
     const body = JSON.parse(raw);
-    if (body.redirectUrl && mayar.tolakRedirect) {
-      return kirim(400, { statusCode: 400, messages: 'redirectUrl is not supported on payment requests and was not saved' });
-    }
+    if (body.coverImage && mayar.tolakSampul) return kirim(400, { statusCode: 400, messages: 'failed', data: { coverImage: 'invalid' } });
     mayar.dibuat.push(body);
-    const n = ++mayar.n;
-    const id = `pay-${n}`;
-    const transactionId = `trx-${n}`;
-    mayar.trx.set(transactionId, {
-      id: transactionId, status: 'unpaid', amount: body.amount, extraData: body.extraData ?? null,
-      paymentLink: { id, amount: body.amount, type: 'payment_request' }, customer: { email: body.email },
-    });
-    mayar.bayar.set(id, { id, status: 'unpaid', amount: body.amount, type: 'payment_request' });
-    return kirim(200, { statusCode: 200, messages: 'success', data: { id, transactionId, link: `https://toko.myr.id/pl/${id}` } });
+    const id = `pl-${++mayar.n}`;
+    mayar.produk.set(id, { id, type: 'generic_link', status: 'active', amount: body.amount, limit: body.limit, transactions: [] });
+    return kirim(200, { statusCode: 200, messages: 'success', data: { id, link: `https://toko.myr.id/pl/${id}` } });
   }
-  const mp = req.url.match(/^\/hl\/v2\/payments\/([^/?]+)$/);
+  const mc = url.match(/^\/hl\/v2\/products\/([^/]+)\/close$/);
+  if (req.method === 'POST' && mc) {
+    const pr = mayar.produk.get(decodeURIComponent(mc[1]));
+    if (!pr) return kirim(404, { statusCode: 404, messages: 'Product not found' });
+    pr.status = 'closed';
+    mayar.ditutup.push(pr.id);
+    return kirim(200, { statusCode: 200, messages: 'success' });
+  }
+  const mt = url.match(/^\/hl\/v2\/products\/([^/]+)\/transactions$/);
+  if (req.method === 'GET' && mt) {
+    const pr = mayar.produk.get(decodeURIComponent(mt[1]));
+    if (!pr) return kirim(404, { statusCode: 404, messages: 'Product not found' });
+    // Riwayat saldo: hanya transaksi yang sudah lunas (settled).
+    const baris = pr.transactions.filter((t) => mayar.trx.get(t.id)?.status === 'paid')
+      .map((t) => ({ id: `bh-${t.id}`, transactionId: `xendit-${t.id}`, paymentLinkTransactionId: t.id, status: 'settled', paymentLinkId: pr.id }));
+    return kirim(200, { statusCode: 200, messages: 'success', total: baris.length, data: baris, hasMore: false, nextStartingAfter: null });
+  }
+  const mpr = url.match(/^\/hl\/v2\/products\/([^/]+)$/);
+  if (req.method === 'GET' && mpr) {
+    const pr = mayar.produk.get(decodeURIComponent(mpr[1]));
+    return pr ? kirim(200, { statusCode: 200, messages: 'success', data: pr }) : kirim(404, { statusCode: 404, messages: 'Product not found' });
+  }
+  const mp = url.match(/^\/hl\/v2\/payments\/([^/]+)$/);
   if (req.method === 'GET' && mp) {
     const b = mayar.bayar.get(decodeURIComponent(mp[1]));
     return b ? kirim(200, { statusCode: 200, messages: 'success', data: b }) : kirim(404, { statusCode: 404, messages: 'Not Found' });
   }
-  const m = req.url.match(/^\/hl\/v2\/transactions\/([^/?]+)$/);
+  const m = url.match(/^\/hl\/v2\/transactions\/([^/]+)$/);
   if (req.method === 'GET' && m) {
     const idT = decodeURIComponent(m[1]);
     const t = mayar.tersembunyi.has(idT) ? null : mayar.trx.get(idT);
@@ -105,6 +123,20 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((r) => server.listen(9911, '127.0.0.1', r));
 const lunaskan = (trxId, ubah = {}) => Object.assign(mayar.trx.get(trxId), { status: 'paid', ...ubah });
+/** Pembeli membuka tautan pesanan dan memulai pembayaran (transaksi unpaid di tautan itu). */
+async function mulaiBayar(orderId, ubah = {}) {
+  const o = (await db.doc(`orders/${orderId}`).get()).data();
+  const pr = mayar.produk.get(o.mayarPaymentId);
+  const id = `trx-${++mayar.n}`;
+  mayar.trx.set(id, {
+    id, status: 'unpaid', amount: pr.amount, extraData: null,
+    paymentLink: { id: pr.id, amount: pr.amount, type: 'payment_link' }, customer: { email: o.email }, ...ubah,
+  });
+  pr.transactions.push({ id, extraData: null });
+  return id;
+}
+/** Webhook seperti Mayar: id transaksi + productId (id tautan). */
+const bayarTautan = async (trxId, extra = {}) => bayar(trxId, { productId: mayar.trx.get(trxId)?.paymentLink?.id, productType: 'payment_link', ...extra });
 
 async function daftar(email, terverifikasi) {
   const r = await fetch(`${AUTH}/accounts:signUp?key=demo`, {
@@ -191,7 +223,7 @@ const lain = await webhook({ event: 'payment.reminder', data: {} });
 cek('event lain diabaikan (200)', lain.status === 200 && lain.json?.ignored === 'payment.reminder');
 cek('token dengan baris baru di tepi tetap diterima', (await webhook({ event: 'x' }, { token: `${TOKEN}\n` })).status === 200);
 
-console.log('Buat pesanan');
+console.log('Buat pesanan (Payment Link per pesanan)');
 const belumVerif = await daftar('belum@contoh.test', false);
 const ani = await daftar('ani@contoh.test', true);
 cek('tanpa login → UNAUTHENTICATED', (await beli(null, 'bundel-3to')).galat === 'UNAUTHENTICATED');
@@ -199,40 +231,46 @@ cek('email belum diverifikasi → FAILED_PRECONDITION', (await beli(belumVerif.t
 cek('produk asing → INVALID_ARGUMENT', (await beli(ani.token, 'bundel-99')).galat === 'INVALID_ARGUMENT');
 cek('produk bukan teks → INVALID_ARGUMENT', (await beli(ani.token, { produk: 'bundel-3to' })).galat === 'INVALID_ARGUMENT');
 const b1 = await beli(ani.token, 'bundel-3to');
-const o1 = b1.hasil ? await pesanan(b1.hasil.orderId) : null;
-cek('pesanan dibuat: menunggu + tautan Mayar', b1.hasil?.status === 'menunggu' && b1.hasil.link?.startsWith('https://'), b1);
-cek('pesanan terikat uid dari token, harga dari server', o1?.uid === ani.uid && o1.amount === 9900 && o1.currency === 'IDR' && o1.email === 'ani@contoh.test');
+const idAni = b1.hasil?.orderId;
+const o1 = idAni ? await pesanan(idAni) : null;
+cek('pesanan dibuat: menunggu + tautan Mayar', b1.hasil?.status === 'menunggu' && b1.hasil.link?.startsWith('https://toko.myr.id/pl/'), b1);
+cek('pesanan terikat uid dari token, harga dari server, jalur tautan', o1?.uid === ani.uid && o1.amount === 9900 && o1.currency === 'IDR'
+  && o1.email === 'ani@contoh.test' && o1.jalur === 'tautan' && o1.mayarTransactionId === null, o1);
 const kirimMayar = mayar.dibuat.at(-1);
-cek('Mayar menerima nominal, email akun, extraData.orderId', kirimMayar?.amount === 9900 && kirimMayar.email === 'ani@contoh.test'
-  && kirimMayar.extraData?.orderId === b1.hasil?.orderId, kirimMayar);
-cek('redirectUrl ke /akun?pesanan=…, tanpa nomor HP', kirimMayar?.redirectUrl === `https://contoh.test/akun?pesanan=${b1.hasil?.orderId}` && !('mobile' in kirimMayar));
+cek('Payment Link: nama "SoalSKD Bundel 1", nominal server, limit 1', kirimMayar?.name === 'SoalSKD Bundel 1' && kirimMayar.amount === 9900
+  && kirimMayar.limit === 1, kirimMayar);
+cek('Payment Link: sampul SoalSKD dari situs', kirimMayar?.coverImage === 'https://contoh.test/sampul-mayar.png', kirimMayar);
+const sisaJam = (Date.parse(kirimMayar?.expiredAt) - Date.now()) / 3_600_000;
+cek('Payment Link: expiredAt ±24 jam (ISO)', sisaJam > 23.9 && sisaJam <= 24, kirimMayar?.expiredAt);
+cek('redirectUrl ke /akun?pesanan=…, tanpa email/HP pembeli dikirim', kirimMayar?.redirectUrl === `https://contoh.test/akun?pesanan=${idAni}`
+  && !('mobile' in kirimMayar) && !('email' in kirimMayar));
+cek('mayar_ref/{id tautan} → pesanan', (await db.doc(`mayar_ref/${o1.mayarPaymentId}`).get()).data()?.orderId === idAni);
 cek('belum dibayar → paket belum terbuka', (await paketAkun(ani.uid)).length === 0);
 const b1lagi = await beli(ani.token, 'bundel-3to');
-cek('tekan Bayar lagi → pesanan yang sama, Mayar tidak dipanggil ulang', b1lagi.hasil?.orderId === b1.hasil?.orderId && mayar.dibuat.length === 1);
-cek('cermin users/{uid}/pembelian terbaca pemilik', (await fsGet(ani.token, `users/${ani.uid}/pembelian/${b1.hasil.orderId}`)) === 200);
+cek('tekan Bayar lagi → pesanan yang sama, Mayar tidak dipanggil ulang', b1lagi.hasil?.orderId === idAni && mayar.dibuat.length === 1);
+cek('cermin users/{uid}/pembelian terbaca pemilik', (await fsGet(ani.token, `users/${ani.uid}/pembelian/${idAni}`)) === 200);
 
 const dua = await daftar('duaperangkat@contoh.test', true);
 const sebelum = mayar.dibuat.length;
 const serentak = await Promise.all([beli(dua.token, 'bundel-3to'), beli(dua.token, 'bundel-3to'), beli(dua.token, 'bundel-3to')]);
 const idSerentak = new Set(serentak.filter((x) => x.hasil).map((x) => x.hasil.orderId));
-cek('dua perangkat menekan Bayar bersamaan → satu pesanan Mayar', mayar.dibuat.length - sebelum === 1 && idSerentak.size === 1
+cek('dua perangkat menekan Bayar bersamaan → satu tautan Mayar', mayar.dibuat.length - sebelum === 1 && idSerentak.size === 1
   && serentak.every((x) => x.hasil || x.galat === 'ABORTED'), serentak);
 
-mayar.tolakRedirect = true;
-const tolakR = await daftar('redirect@contoh.test', true);
-const bR = await beli(tolakR.token, 'bundel-3to-2');
-cek('Mayar menolak redirectUrl → diulang tanpa redirect, tetap berhasil', bR.hasil?.status === 'menunggu' && !('redirectUrl' in mayar.dibuat.at(-1)), bR);
-mayar.tolakRedirect = false;
+mayar.tolakSampul = true;
+const tolakS = await daftar('sampul@contoh.test', true);
+const bS = await beli(tolakS.token, 'bundel-3to-2');
+cek('Mayar menolak coverImage → diulang tanpa sampul, tetap berhasil', bS.hasil?.status === 'menunggu' && !('coverImage' in mayar.dibuat.at(-1))
+  && mayar.dibuat.at(-1).name === 'SoalSKD Bundel 2', bS);
+mayar.tolakSampul = false;
 
 const rem = await daftar('rem@contoh.test', true);
 await db.doc(`rate_limits/buat_${rem.uid}`).set({ mulai: Date.now(), jumlah: 6, terakhir: 0 });
 cek('rem pesanan baru (6/jam) → RESOURCE_EXHAUSTED', (await beli(rem.token, 'bundel-3to')).galat === 'RESOURCE_EXHAUSTED');
 
 console.log('Cek status pembayaran');
-const idAni = b1.hasil.orderId;
-const trxAni = o1.mayarTransactionId;
 const c0 = await cekBayar(ani.token, idAni);
-cek('belum dibayar → menunggu', c0.hasil?.status === 'menunggu' && c0.hasil.paket.length === 0, c0);
+cek('belum ada transaksi → menunggu', c0.hasil?.status === 'menunggu' && c0.hasil.paket.length === 0 && c0.hasil.perluTinjau === false, c0);
 cek('cek lagi < 5 detik → RESOURCE_EXHAUSTED', (await cekBayar(ani.token, idAni)).galat === 'RESOURCE_EXHAUSTED');
 const orang = await daftar('orang@contoh.test', true);
 cek('pesanan akun lain → NOT_FOUND', (await cekBayar(orang.token, idAni)).galat === 'NOT_FOUND');
@@ -243,83 +281,99 @@ console.log('Webhook Mayar: verifikasi lewat API');
 const palsu = await webhook(bayar('trx-tidak-ada'));
 cek('transaksi palsu (tidak dikenal) → tanpa akses, dicatat', palsu.json?.reason === 'unmatched'
   && (await db.doc('mayar_events/trx-tidak-ada').get()).data()?.hasil === 'tanpa-pesanan');
-const klaimPalsu = await webhook(bayar(trxAni));
+const trxAni = await mulaiBayar(idAni);
+const klaimPalsu = await webhook(await bayarTautan(trxAni));
 cek('webhook "SUCCESS" padahal API belum lunas → tanpa akses', klaimPalsu.json?.status === 'menunggu' && (await paketAkun(ani.uid)).length === 0, klaimPalsu);
-const boolFalse = await webhook(bayar(trxAni, { status: false }));
+const boolFalse = await webhook(await bayarTautan(trxAni, { status: false }));
 cek('status Boolean false → tetap tanpa akses', boolFalse.status === 200 && (await paketAkun(ani.uid)).length === 0);
+// Transaksi tautan pesanan LAIN yang lunas, dikirim lewat webhook dengan productId pesanan Ani.
+const pencuri = await daftar('pencuri@contoh.test', true);
+const bCuri = await beli(pencuri.token, 'bundel-3to');
+const trxCuri = await mulaiBayar(bCuri.hasil.orderId);
+lunaskan(trxCuri);
+await webhook(bayar(trxCuri, { productId: o1.mayarPaymentId }));
+cek('transaksi lunas milik tautan lain tidak membuka pesanan ini', (await paketAkun(ani.uid)).length === 0
+  && (await pesanan(idAni)).status === 'menunggu' && (await pesanan(idAni)).perluTinjau !== true);
 
 lunaskan(trxAni);
 // Pembeli belum membuka situs lagi: webhook saja yang membuka paketnya.
-const ok = await webhook(bayar(trxAni));
+const ok = await webhook(await bayarTautan(trxAni));
 cek('lunas di API → 200 aktif', ok.json?.status === 'aktif', ok);
 cek('paket terbuka sebelum pembeli login kembali', JSON.stringify(await paketAkun(ani.uid)) === '["p02","p03","p04"]');
 const oAni = await pesanan(idAni);
-cek('pesanan aktif: paidAt + grantedAt, email sama', oAni.status === 'aktif' && oAni.paidAt && oAni.grantedAt && oAni.emailBeda === false);
+cek('pesanan aktif: paidAt + grantedAt, email sama, id transaksi tersimpan', oAni.status === 'aktif' && oAni.paidAt && oAni.grantedAt
+  && oAni.emailBeda === false && oAni.mayarTransactionId === trxAni, oAni);
+cek('tautan ditutup setelah lunas', mayar.ditutup.includes(o1.mayarPaymentId) && mayar.produk.get(o1.mayarPaymentId).status === 'closed');
 const cermin = (await db.doc(`users/${ani.uid}/pembelian/${idAni}`).get()).data();
 cek('cermin pembelian aktif tanpa tautan bayar', cermin?.status === 'aktif' && cermin.link === null);
-await Promise.all(Array.from({ length: 5 }, () => webhook(bayar(trxAni))));
+await Promise.all(Array.from({ length: 5 }, async () => webhook(await bayarTautan(trxAni))));
 const userAni = (await db.doc(`users/${ani.uid}`).get()).data();
 cek('5 webhook ganda → paket tidak dobel', JSON.stringify(userAni.paket) === '["p02","p03","p04"]' && JSON.stringify(userAni.produk) === '["bundel-3to"]');
+const trxAni2 = await mulaiBayar(idAni);
+lunaskan(trxAni2);
+const wGanda = await webhook(await bayarTautan(trxAni2));
+cek('pembayaran kedua untuk pesanan aktif → dicatat untuk ditinjau, paket tetap', wGanda.json?.status === 'aktif'
+  && (await db.doc(`mayar_events/${trxAni2}`).get()).data()?.hasil === 'aktif-transaksi-lain-tinjau'
+  && (await paketAkun(ani.uid)).length === 3);
 const cAni = await cekBayar(ani.token, idAni);
 cek('cek status setelah aktif → aktif + daftar paket', cAni.hasil?.status === 'aktif' && cAni.hasil.paket.length === 3, cAni);
 cek('beli bundel yang sudah aktif → ALREADY_EXISTS', (await beli(ani.token, 'bundel-3to')).galat === 'ALREADY_EXISTS');
 
+console.log('Cek status tanpa webhook (calon transaksi dari detail tautan)');
+const tanpaW = await daftar('tanpawebhook@contoh.test', true);
+const bTW = await beli(tanpaW.token, 'bundel-3to-2');
+lunaskan(await mulaiBayar(bTW.hasil.orderId));
+const cTW = await cekBayar(tanpaW.token, bTW.hasil.orderId);
+cek('webhook tidak datang, tombol Cek Status → aktif', cTW.hasil?.status === 'aktif' && JSON.stringify(await paketAkun(tanpaW.uid)) === '["p05","p06","p07"]', cTW);
+
+const gandaDulu = await daftar('gandadulu@contoh.test', true);
+const bGD = await beli(gandaDulu.token, 'bundel-3to');
+lunaskan(await mulaiBayar(bGD.hasil.orderId));
+lunaskan(await mulaiBayar(bGD.hasil.orderId));
+const cGD = await cekBayar(gandaDulu.token, bGD.hasil.orderId);
+const oGD = await pesanan(bGD.hasil.orderId);
+cek('dua transaksi lunas sebelum dicek → aktif sekali + ditandai bayar ganda', cGD.hasil?.status === 'aktif' && oGD.problem === 'bayar-ganda'
+  && oGD.perluTinjau === true && (await paketAkun(gandaDulu.uid)).length === 3, oGD);
+
 console.log('Webhook Mayar: transaksi tidak cocok');
 const nom = await daftar('nominal@contoh.test', true);
 const bNom = await beli(nom.token, 'bundel-3to');
-const trxNom = (await pesanan(bNom.hasil.orderId)).mayarTransactionId;
+const trxNom = await mulaiBayar(bNom.hasil.orderId);
 lunaskan(trxNom, { amount: 990 });
-await webhook(bayar(trxNom));
+await webhook(await bayarTautan(trxNom));
 const oNom = await pesanan(bNom.hasil.orderId);
 cek('nominal tidak sesuai → gagal, tanpa akses, perlu ditinjau', oNom.status === 'gagal' && oNom.perluTinjau === true
   && oNom.problem === 'tidak-cocok-nominal' && (await paketAkun(nom.uid)).length === 0, oNom);
 lunaskan(trxNom, { amount: 9900 });
-await webhook(bayar(trxNom));
+await webhook(await bayarTautan(trxNom));
 cek('setelah gagal, webhook berikutnya tidak membuka akses otomatis', (await pesanan(bNom.hasil.orderId)).status === 'gagal' && (await paketAkun(nom.uid)).length === 0);
-
-const prd = await daftar('produk@contoh.test', true);
-const bPrd = await beli(prd.token, 'bundel-3to');
-const trxPrd = (await pesanan(bPrd.hasil.orderId)).mayarTransactionId;
-lunaskan(trxPrd, { paymentLink: { id: 'pay-produk-lain' } });
-await webhook(bayar(trxPrd));
-cek('produk tidak sesuai → gagal, tanpa akses', (await pesanan(bPrd.hasil.orderId)).problem === 'tidak-cocok-produk' && (await paketAkun(prd.uid)).length === 0);
-
-const ext = await daftar('extra@contoh.test', true);
-const bExt = await beli(ext.token, 'bundel-3to');
-const trxExt = (await pesanan(bExt.hasil.orderId)).mayarTransactionId;
-lunaskan(trxExt, { extraData: { orderId: 'ord_milikoranglain' } });
-await webhook(bayar(trxExt));
-cek('extraData pesanan lain → gagal, tanpa akses', (await pesanan(bExt.hasil.orderId)).status === 'gagal' && (await paketAkun(ext.uid)).length === 0);
 
 const asing = await daftar('statusasing@contoh.test', true);
 const bAsing = await beli(asing.token, 'bundel-3to');
-const trxAsing = (await pesanan(bAsing.hasil.orderId)).mayarTransactionId;
+const trxAsing = await mulaiBayar(bAsing.hasil.orderId);
 lunaskan(trxAsing, { status: 'refunded' });
-await webhook(bayar(trxAsing));
+await webhook(await bayarTautan(trxAsing));
 const oAsing = await pesanan(bAsing.hasil.orderId);
 cek('status tidak dikenal → tetap menunggu, perlu ditinjau, tanpa akses', oAsing.status === 'menunggu' && oAsing.perluTinjau === true && (await paketAkun(asing.uid)).length === 0);
 
-console.log('Transaksi belum terbaca (404) → status permintaan bayar');
+console.log('Detail transaksi belum terbaca (404)');
 const t404 = await daftar('trx404@contoh.test', true);
 const b404 = await beli(t404.token, 'bundel-3to');
-const o404 = await pesanan(b404.hasil.orderId);
-mayar.tersembunyi.add(o404.mayarTransactionId);
+const trx404 = await mulaiBayar(b404.hasil.orderId);
+lunaskan(trx404);
+mayar.tersembunyi.add(trx404);
 const c404 = await cekBayar(t404.token, b404.hasil.orderId);
-cek('transaksi 404 + permintaan unpaid → menunggu, tidak ditandai tinjau', c404.hasil?.status === 'menunggu' && c404.hasil.perluTinjau === false, c404);
-mayar.bayar.get(o404.mayarPaymentId).status = 'paid';
-await webhook(bayar(o404.mayarTransactionId));
-cek('permintaan "paid" tanpa detail transaksi → belum aktif', (await paketAkun(t404.uid)).length === 0 && (await pesanan(b404.hasil.orderId)).status === 'menunggu');
-mayar.tersembunyi.delete(o404.mayarTransactionId);
-lunaskan(o404.mayarTransactionId);
-await webhook(bayar(o404.mayarTransactionId, { transactionId: 'id-lain-dari-mayar', id: 'id-lain', productId: o404.mayarPaymentId }));
-cek('webhook dengan id transaksi berbeda tetap cocok lewat productId (id permintaan) → aktif', (await pesanan(b404.hasil.orderId)).status === 'aktif');
+cek('tautan punya transaksi tapi detailnya 404 → tetap menunggu, tanpa akses', c404.hasil?.status === 'menunggu' && (await paketAkun(t404.uid)).length === 0, c404);
+mayar.tersembunyi.delete(trx404);
+await webhook(await bayarTautan(trx404, { transactionId: 'id-lain-dari-mayar', id: 'id-lain' }));
+cek('webhook dengan id transaksi berbeda tetap cocok lewat productId (id tautan) → aktif', (await pesanan(b404.hasil.orderId)).status === 'aktif');
 
 console.log('Email pembayaran berbeda');
 const bedaE = await daftar('akun.asli@contoh.test', true);
 const bBeda = await beli(bedaE.token, 'bundel-3to-2');
-const trxBeda = (await pesanan(bBeda.hasil.orderId)).mayarTransactionId;
-lunaskan(trxBeda, { customer: { email: 'Salah.Ketik@Contoh.test' } });
-await webhook(bayar(trxBeda));
+const trxBeda = await mulaiBayar(bBeda.hasil.orderId, { customer: { email: 'Salah.Ketik@Contoh.test' } });
+lunaskan(trxBeda);
+await webhook(await bayarTautan(trxBeda));
 const cBeda = (await db.doc(`users/${bedaE.uid}/pembelian/${bBeda.hasil.orderId}`).get()).data();
 cek('email pembayar beda → tetap aktif di akun pemesan (terikat uid)', cBeda?.status === 'aktif'
   && JSON.stringify(await paketAkun(bedaE.uid)) === '["p05","p06","p07"]');
@@ -328,37 +382,52 @@ cek('cermin menandai emailBeda + email tersamar', cBeda?.emailBeda === true && c
 console.log('Kedaluwarsa, terlambat, dan Mayar tidak bisa dihubungi');
 const exp = await daftar('kedaluwarsa@contoh.test', true);
 const bExp = await beli(exp.token, 'bundel-3to');
-const trxExp = (await pesanan(bExp.hasil.orderId)).mayarTransactionId;
-mayar.trx.get(trxExp).status = 'expired';
+const trxExp = await mulaiBayar(bExp.hasil.orderId, { status: 'expired' });
 const cExp = await cekBayar(exp.token, bExp.hasil.orderId);
 cek('Mayar expired → kedaluwarsa, tanpa tautan bayar', cExp.hasil?.status === 'kedaluwarsa' && cExp.hasil.link === null, cExp);
 const bExp2 = await beli(exp.token, 'bundel-3to');
 cek('setelah kedaluwarsa, Bayar membuat pesanan baru', bExp2.hasil?.orderId && bExp2.hasil.orderId !== bExp.hasil.orderId);
 lunaskan(trxExp);
-await webhook(bayar(trxExp));
+await webhook(await bayarTautan(trxExp));
 cek('webhook lunas datang terlambat untuk pesanan kedaluwarsa → aktif', (await pesanan(bExp.hasil.orderId)).status === 'aktif'
   && (await paketAkun(exp.uid)).includes('p02'));
 
 const lambat = await daftar('lewatwaktu@contoh.test', true);
 const bLambat = await beli(lambat.token, 'bundel-3to');
 await db.doc(`orders/${bLambat.hasil.orderId}`).update({ expiresAt: Date.now() - 60 * 60 * 1000 });
-cek('batas waktu lewat + Mayar masih unpaid → kedaluwarsa', (await cekBayar(lambat.token, bLambat.hasil.orderId)).hasil?.status === 'kedaluwarsa');
+cek('batas waktu lewat + belum ada pembayaran → kedaluwarsa', (await cekBayar(lambat.token, bLambat.hasil.orderId)).hasil?.status === 'kedaluwarsa');
 
 const down = await daftar('mayarmati@contoh.test', true);
 const bDown = await beli(down.token, 'bundel-3to');
-const trxDown = (await pesanan(bDown.hasil.orderId)).mayarTransactionId;
+const trxDown = await mulaiBayar(bDown.hasil.orderId);
 lunaskan(trxDown);
+const wbDown = await bayarTautan(trxDown);
 mayar.mati = true;
-const wDown = await webhook(bayar(trxDown));
+const wDown = await webhook(wbDown);
 cek('API Mayar mati → webhook 503 (minta diulang), tanpa akses', wDown.status === 503 && (await paketAkun(down.uid)).length === 0, wDown);
 cek('API Mayar mati → cek status UNAVAILABLE', (await cekBayar(down.token, bDown.hasil.orderId)).galat === 'UNAVAILABLE');
 cek('API Mayar mati → buat pesanan baru UNAVAILABLE', (await beli(orang.token, 'bundel-3to')).galat === 'UNAVAILABLE');
 mayar.mati = false;
 await jeda(5200);
-const [cD, w1, w2] = await Promise.all([cekBayar(down.token, bDown.hasil.orderId), webhook(bayar(trxDown)), webhook(bayar(trxDown))]);
+const [cD, w1, w2] = await Promise.all([cekBayar(down.token, bDown.hasil.orderId), webhook(wbDown), webhook(wbDown)]);
 const userDown = (await db.doc(`users/${down.uid}`).get()).data();
 cek('Mayar pulih: cek + 2 webhook bersamaan → aktif sekali', cD.hasil?.status === 'aktif' && w1.status === 200 && w2.status === 200
   && JSON.stringify(userDown.paket) === '["p02","p03","p04"]', { cD, w1: w1.json, userDown });
+
+console.log('Pesanan lama (Single Payment Request, sebelum Payment Link) tetap diverifikasi');
+const lama = await daftar('pesananlama@contoh.test', true);
+const idLama = 'ord_pesananlama0001';
+await db.doc(`orders/${idLama}`).set({
+  uid: lama.uid, email: 'pesananlama@contoh.test', produk: 'bundel-3to', amount: 9900, currency: 'IDR', status: 'menunggu',
+  mayarPaymentId: 'pay-lama', mayarTransactionId: 'trx-lama', link: 'https://toko.myr.id/pay-lama',
+  expiresAt: Date.now() + 3_600_000, createdAt: Date.now(), updatedAt: Date.now(), source: 'checkout',
+});
+await db.doc('mayar_ref/trx-lama').set({ orderId: idLama, jenis: 'transaksi' });
+await db.doc('mayar_ref/pay-lama').set({ orderId: idLama, jenis: 'pembayaran' });
+mayar.trx.set('trx-lama', { id: 'trx-lama', status: 'paid', amount: 9900, extraData: { orderId: idLama },
+  paymentLink: { id: 'pay-lama', amount: 9900, type: 'payment_request' }, customer: { email: 'pesananlama@contoh.test' } });
+const wLama = await webhook(bayar('trx-lama', { productId: 'pay-lama' }));
+cek('webhook pesanan lama → aktif lewat jalur lama', wLama.json?.status === 'aktif' && (await paketAkun(lama.uid)).length === 3, wLama);
 
 console.log('Pencabutan (refund manual oleh admin)');
 const kodeCabut = (await buatKodeCadangan(db, 'bundel-3to-2', 1, 'uji'))[0];
@@ -368,7 +437,7 @@ const sisa = await cabutPesanan(db, idAni, 'uji refund');
 cek('cabut pesanan Bundel 1 → tinggal Bundel 2 dari kode', JSON.stringify(sisa.paket) === '["p05","p06","p07"]'
   && JSON.stringify(await paketAkun(ani.uid)) === '["p05","p06","p07"]');
 cek('cermin pembelian berstatus dicabut', (await db.doc(`users/${ani.uid}/pembelian/${idAni}`).get()).data()?.status === 'dicabut');
-await webhook(bayar(trxAni));
+await webhook(await bayarTautan(trxAni));
 cek('webhook setelah dicabut tidak membuka lagi', (await pesanan(idAni)).status === 'dicabut' && !(await paketAkun(ani.uid)).includes('p02'));
 await cabutKode(db, kodeCabut, 'uji');
 cek('cabut kode → paket dari kode itu hilang', (await paketAkun(ani.uid)).length === 0);

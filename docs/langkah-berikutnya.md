@@ -16,6 +16,17 @@
 
 Status per 2026-11-25. Baca ini dulu di sesi baru.
 
+## Checkout Payment Link (2026-12-03): butuh tindakan pemilik
+
+Halaman bayar diganti dari Single Payment Request ke Payment Link per pesanan supaya nama pribadi
+tidak tampil di "From" (`docs/laporan-pembelian-otomatis.md`, bagian paling atas). Urutan:
+
+1. Nama akun Mayar **tidak bisa diubah** (terikat nama rekening, info pemilik 2026-12-03). Yang bisa
+   dicoba: isi **nama toko/bisnis** (bukan nama akun) dengan "EduPay" atau "SoalSKD", kalau dasbor menyediakannya.
+2. Deploy backend (functions) **dan** situs pembeli (`web/public/sampul-mayar.png` harus sudah
+   bisa dibuka di `${URL_SITUS}/sampul-mayar.png`), lalu satu uji beli Rp9.900: cek halaman bayar
+   (nama, sampul), paket aktif otomatis, dan tautan tertutup di daftar Produk Mayar.
+
 ## Kisi-kisi SKD 2026 (2026-11-28): butuh tindakan pemilik
 
 Soal sudah mengikuti KepmenPANRB 674/2026 (p01 di repo ini, p02–p07 di `SoalSKD-bank` branch

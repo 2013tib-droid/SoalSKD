@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(new URL('../package.json', import.meta.url));
 const { punyaEdisi, isEdisi, paketDariProduk, PRODUK, EBOOK } = require('./lib/produk.js');
-const { nilaiTransaksi, nilaiPermintaanBayar, statusBerikut, refDariWebhook, statusWebhook, idAman, samarkanEmail } = require('./lib/pembayaran.js');
+const { nilaiTransaksi, nilaiTransaksiTautan, nilaiPermintaanBayar, statusBerikut, refDariWebhook, statusWebhook, idAman, samarkanEmail } = require('./lib/pembayaran.js');
 
 let lulus = 0;
 const gagal = [];
@@ -64,6 +64,21 @@ cek('extraData.orderId lain → tidak-cocok', v(trx({ extraData: { orderId: 'ord
 cek('id transaksi lain (transaksi palsu) → tidak-cocok', v(trx({ id: 'trx-palsu' })).alasan === 'id-transaksi');
 cek('respons kosong → tidak-diketahui', v(null).jenis === 'tidak-diketahui' && v('x').jenis === 'tidak-diketahui');
 cek('belum lunas tidak pernah memeriksa nominal', v(trx({ status: 'unpaid', amount: 1 })).jenis === 'menunggu');
+
+console.log('Jalur Payment Link (satu tautan per pesanan)');
+const psTautan = { orderId: 'ord_abc12345', mayarTransactionId: '', mayarPaymentId: 'pl-1', amount: 9900, jalur: 'tautan' };
+const tt = (x = {}) => ({ id: 'trx-9', status: 'paid', amount: 9900, extraData: null, paymentLink: { id: 'pl-1', amount: 9900 }, customer: { email: 'a@b.test' }, ...x });
+const vt = (daftar) => nilaiTransaksiTautan(psTautan, daftar);
+cek('tautan: lunas + paymentLink cocok → lunas dengan id transaksi', vt([tt()]).jenis === 'lunas' && vt([tt()]).transaksiId === 'trx-9');
+cek('tautan: tanpa paymentLink → tidak-cocok (tidak ada pengikat lain)', nilaiTransaksi(psTautan, tt({ paymentLink: undefined })).alasan === 'produk');
+cek('tautan: calon milik tautan lain diabaikan → menunggu, bukan gagal', vt([tt({ paymentLink: { id: 'pl-lain' } })]).jenis === 'menunggu');
+cek('tautan: belum ada transaksi → menunggu', vt([]).jenis === 'menunggu');
+cek('tautan: unpaid + lunas → lunas', vt([tt({ id: 'trx-a', status: 'unpaid' }), tt()]).jenis === 'lunas');
+cek('tautan: dua transaksi lunas → lunas + ganda', vt([tt({ id: 'trx-a' }), tt({ id: 'trx-b' })]).ganda === true);
+cek('tautan: transaksi sama dua kali → bukan ganda', vt([tt(), tt()]).ganda !== true);
+cek('tautan: lunas nominal salah → tidak-cocok nominal', vt([tt({ amount: 100 })]).alasan === 'nominal');
+cek('tautan: expired saja → kedaluwarsa', vt([tt({ status: 'expired' })]).jenis === 'kedaluwarsa');
+cek('tautan: expired + unpaid → menunggu', vt([tt({ status: 'expired' }), tt({ id: 'x', status: 'unpaid' })]).jenis === 'menunggu');
 
 console.log('Cadangan status permintaan bayar (transaksi 404)');
 cek('permintaan unpaid → menunggu', nilaiPermintaanBayar({ status: 'unpaid' }).jenis === 'menunggu');
