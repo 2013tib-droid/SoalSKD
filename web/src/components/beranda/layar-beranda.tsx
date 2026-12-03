@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowCounterClockwise, ArrowRight, Check, CheckCircle, ClipboardText, ClockCountdown, Info, Play } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, ClipboardText, ClockCountdown, Info, LockKey, Notepad, Play, PlayCircle } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
@@ -9,12 +9,12 @@ import { bacaRiwayat, type EntriRiwayat } from "@/lib/riwayat";
 import { EVENT_SINKRON } from "@/lib/sinkron";
 import { useAkun } from "@/components/akun/auth";
 import { MenuAkun } from "@/components/akun/menu-akun";
-import { KartuEbook } from "@/components/beranda/kartu-ebook";
+import { BarisEbook } from "@/components/beranda/kartu-ebook";
 import { LogoSoalSkd } from "@/components/logo";
 import { penawaranUntuk, tautanBeli } from "@/config/landing";
-import { DAFTAR_PRODUK, produkDariPaket, type IdProduk } from "@/config/produk";
-import { EBOOK_EDISI } from "@/config/akses";
-import { tombolNonaktif, tombolSekunder, tombolUtama } from "@/components/tombol";
+import { DAFTAR_PRODUK, PRODUK, produkDariPaket, type IdProduk } from "@/config/produk";
+import { EBOOK_EDISI, edisiMilik } from "@/config/akses";
+import { tombolKecilSekunder, tombolKecilUtama, tombolNonaktif, tombolSekunder, tombolUtama } from "@/components/tombol";
 
 export type PaketBeranda = {
   id: string;
@@ -33,6 +33,8 @@ export type PaketBeranda = {
 
 const chip = "caption-4 flex items-center gap-1 rounded-full px-2 py-0.5";
 const chipNetral = `${chip} border border-border text-text-muted`;
+/** Pita atas kartu bundel: bundel ganjil biru, genap kuning. */
+const pita = (kuning: boolean) => (kuning ? "bg-accent-soft text-warning" : "bg-primary/10 text-primary");
 
 type Sesi =
   | { jenis: "baru" }
@@ -106,6 +108,15 @@ export function LayarBeranda({ paket, panduan }: { paket: PaketBeranda[]; pandua
     // Paket berbayar yang belum masuk bundel mana pun (misalnya paket baru yang belum dijual).
     { produk: null, paket: terkunciSemua.filter((p) => produkDariPaket(p.id) === null) },
   ].filter((k) => k.paket.length > 0);
+  // Paket berbayar yang sudah dibuka dikelompokkan per bundel untuk kartu "Paket saya".
+  // Paket gratis dan paket terbuka di luar bundel tetap tampil sebagai kartu biasa.
+  const milikPerBundel = DAFTAR_PRODUK.map((id) => ({
+    produk: id,
+    paket: tampil.filter((p) => !p.gratis && produkDariPaket(p.id) === id),
+  })).filter((k) => k.paket.length > 0);
+  const latihan = tampil.filter((p) => p.gratis || produkDariPaket(p.id) === null);
+  const pernahSelesai = (id: string) => sesi[id]?.jenis === "selesai" || riwayat.some((e) => e.paket === id);
+
   const berjalan = paket.find((p) => sesi[p.id]?.jenis === "berjalan");
   const sesiBerjalan = berjalan ? (sesi[berjalan.id] as Extract<Sesi, { jenis: "berjalan" }>) : null;
 
@@ -258,7 +269,7 @@ export function LayarBeranda({ paket, panduan }: { paket: PaketBeranda[]; pandua
 
       <section aria-labelledby="judul-paket" className="flex flex-col gap-3">
         <h2 id="judul-paket" className="title-3">
-          Mulai latihan
+          {milikPerBundel.length > 0 && latihan.every((p) => p.gratis) ? "Paket latihan gratis" : "Mulai latihan"}
         </h2>
         {paket.length === 0 ? (
           <p className="body-6 rounded-xl border border-border bg-surface p-4 text-text-muted">
@@ -266,16 +277,17 @@ export function LayarBeranda({ paket, panduan }: { paket: PaketBeranda[]; pandua
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
-            {tampil.map((p) => {
+            {latihan.map((p) => {
               const s = sesi[p.id];
-              const terakhir = riwayat.find((e) => e.paket === p.id);
+              const selesai = dimuat && s?.jenis === "selesai";
+              const terakhir = dimuat ? riwayat.find((e) => e.paket === p.id) : undefined;
               const mini = p.gratis && !p.lengkap;
               return (
                 <li
                   key={p.id}
-                  className={`flex flex-col gap-4 rounded-xl border bg-surface p-4 ${p.gratis ? "border-primary/40" : "border-border"}`}
+                  className={`flex flex-col gap-4 rounded-xl border bg-surface p-4 ${p.gratis && !selesai ? "border-primary/40" : "border-border"}`}
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-center gap-3">
                     <span
                       aria-hidden
                       className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
@@ -286,37 +298,38 @@ export function LayarBeranda({ paket, panduan }: { paket: PaketBeranda[]; pandua
                       <h3 className="title-3">{mini ? "Mini Try Out SKD" : p.judul}</h3>
                       <p className="caption-4 text-text-muted">
                         {mini && `${p.judul} · `}
-                        <span className="mono-number">{p.jumlahSoal}</span> soal ·{" "}
-                        <span className="mono-number">{p.durasiMenit}</span> menit
+                        <span className="tabular-nums">{p.jumlahSoal}</span> soal ·{" "}
+                        <span className="tabular-nums">{p.durasiMenit}</span> menit
                         {!mini && ` · ${p.perSubtes.map((x) => `${x.subtes} ${x.jumlah}`).join(" · ")}`}
                       </p>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      {p.gratis && <span className={`${chip} bg-success/10 text-success`}>Gratis</span>}
-                      {!p.gratis && (akun.paket ?? []).includes(p.id) && <span className={chipNetral}>Dimiliki</span>}
-                      {dimuat && s?.jenis === "berjalan" && (
-                        <span className={`${chip} bg-surface-muted text-text`}>
-                          <ClockCountdown size={12} aria-hidden />
-                          Dikerjakan
-                        </span>
-                      )}
-                      {dimuat && s?.jenis === "selesai" && (
-                        <span className={`${chip} bg-surface-muted text-text`}>
-                          <CheckCircle size={12} weight="fill" aria-hidden />
-                          Selesai
-                        </span>
-                      )}
-                    </div>
+                    {selesai ? (
+                      <CheckCircle size={28} className="shrink-0 text-success" role="img" aria-label="Selesai" />
+                    ) : (
+                      <div className="flex shrink-0 flex-col items-end gap-1 self-start">
+                        {p.gratis && <span className={`${chip} bg-success/10 text-success`}>Gratis</span>}
+                        {!p.gratis && <span className={chipNetral}>Dimiliki</span>}
+                        {dimuat && s?.jenis === "berjalan" && (
+                          <span className={`${chip} bg-surface-muted text-text`}>
+                            <ClockCountdown size={12} aria-hidden />
+                            Dikerjakan
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  {mini && <p className="body-6 text-pretty">Ukur kemampuan awalmu sebelum mengikuti simulasi lengkap.</p>}
-                  {terakhir && (
-                    <p className="caption-4 -mt-2 text-text-muted" title={tanggalLengkap(terakhir.dicatatPada)}>
-                      Skor terakhir{" "}
-                      <span className="mono-number text-xs text-text">
-                        {terakhir.total}/{terakhir.totalMaks}
-                      </span>{" "}
-                      · {waktuRelatif(terakhir.dicatatPada, sekarang)}
+                  {terakhir ? (
+                    <p
+                      className="flex items-center justify-between gap-3 rounded-lg bg-surface-muted px-4 py-3"
+                      title={`${tanggalLengkap(terakhir.dicatatPada)} (${waktuRelatif(terakhir.dicatatPada, sekarang)})`}
+                    >
+                      <span className="body-6 text-text-muted">Skor terakhir</span>
+                      <span className="title-2 font-bold tabular-nums">
+                        {terakhir.total} / {terakhir.totalMaks}
+                      </span>
                     </p>
+                  ) : (
+                    mini && <p className="body-6 text-pretty">Ukur kemampuan awalmu sebelum mengikuti simulasi lengkap.</p>
                   )}
                   {!dimuat ? (
                     <div className="h-12 animate-pulse rounded-lg bg-surface-muted" aria-hidden />
@@ -326,8 +339,7 @@ export function LayarBeranda({ paket, panduan }: { paket: PaketBeranda[]; pandua
                         Lihat hasil
                       </Link>
                       <button type="button" onClick={() => ulangi(p.id)} className={tombolUtama}>
-                        <ArrowCounterClockwise size={20} aria-hidden />
-                        Ulangi
+                        Kerjakan ulang
                       </button>
                     </div>
                   ) : s?.jenis === "berjalan" ? (
@@ -344,16 +356,129 @@ export function LayarBeranda({ paket, panduan }: { paket: PaketBeranda[]; pandua
                 </li>
               );
             })}
-            {/* Build statis: dibandingkan langsung (bukan BUILD_STATIK) supaya minifier membuang kartu ebook dari bundel. */}
-            {process.env.STATIK !== "1" && <KartuEbook />}
           </ul>
         )}
       </section>
 
+      {milikPerBundel.length > 0 && (
+        <section aria-labelledby="judul-milik" className="flex flex-col gap-3">
+          <h2 id="judul-milik" className="title-3">
+            Paket saya
+          </h2>
+          <ul className="flex flex-col gap-3">
+            {milikPerBundel.map(({ produk, paket: isi }) => {
+              const nomor = DAFTAR_PRODUK.indexOf(produk) + 1;
+              const kuning = nomor % 2 === 0;
+              const edisi = PRODUK[produk].edisi;
+              const selesai = isi.filter((p) => pernahSelesai(p.id)).length;
+              return (
+                <li key={produk} className="overflow-hidden rounded-xl border border-border bg-surface">
+                  <div className={`flex flex-col gap-1 p-4 ${pita(kuning)}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="caption-4 uppercase tracking-wide">Bundel {String(nomor).padStart(2, "0")}</p>
+                      <span className={`${chip} bg-success/15 text-success`}>
+                        <CheckCircle size={14} aria-hidden />
+                        Akses aktif
+                      </span>
+                    </div>
+                    <h3 className="title-2 font-bold">Latihan SKD {nomor}</h3>
+                    <p className="caption-4">
+                      {isi.length} paket try out · {isi.reduce((n, p) => n + p.jumlahSoal, 0)} soal
+                      {edisiMilik(akun.paket).includes(edisi) && ` · ${EBOOK_EDISI[edisi].judul}`}
+                    </p>
+                    <div className="mt-3 flex items-center justify-between gap-2 caption-4">
+                      <span>Progres bundel</span>
+                      <span className="tabular-nums">
+                        {dimuat ? selesai : "–"}/{isi.length} selesai
+                      </span>
+                    </div>
+                    <div
+                      className={`mt-1 h-1.5 overflow-hidden rounded-full ${kuning ? "bg-warning/20" : "bg-primary/20"}`}
+                      role="progressbar"
+                      aria-label={`Progres Latihan SKD ${nomor}`}
+                      aria-valuemin={0}
+                      aria-valuemax={isi.length}
+                      aria-valuenow={selesai}
+                    >
+                      <div
+                        className={`h-full rounded-full ${kuning ? "bg-warning" : "bg-primary"}`}
+                        style={{ width: `${(selesai / isi.length) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                  <ul className="divide-y divide-border px-4">
+                    {isi.map((p) => {
+                      const s = sesi[p.id];
+                      const terakhir = riwayat.find((e) => e.paket === p.id);
+                      return (
+                        <li key={p.id} className="flex items-center gap-3 py-4">
+                          <span
+                            aria-hidden
+                            className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                          >
+                            <Notepad size={24} />
+                          </span>
+                          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <h4 className="title-4">{p.judul}</h4>
+                            <p className="caption-4 text-text-muted">
+                              <span className="tabular-nums">{p.jumlahSoal}</span> soal ·{" "}
+                              <span className="tabular-nums">{p.durasiMenit}</span> menit
+                            </p>
+                            {dimuat && (
+                              <p className="caption-4 text-text-muted">
+                                {s?.jenis === "berjalan" ? (
+                                  <>
+                                    Sedang dikerjakan ·{" "}
+                                    <span className="tabular-nums">
+                                      {s.terjawab}/{p.jumlahSoal}
+                                    </span>
+                                  </>
+                                ) : terakhir ? (
+                                  <span title={tanggalLengkap(terakhir.dicatatPada)}>
+                                    Skor terakhir{" "}
+                                    <span className="tabular-nums text-text">
+                                      {terakhir.total}/{terakhir.totalMaks}
+                                    </span>
+                                  </span>
+                                ) : (
+                                  "Belum dikerjakan"
+                                )}
+                              </p>
+                            )}
+                          </div>
+                          {!dimuat ? (
+                            <div className="h-11 w-24 shrink-0 animate-pulse rounded-lg bg-surface-muted" aria-hidden />
+                          ) : s?.jenis === "berjalan" ? (
+                            <Link href={`/ujian/${p.id}`} className={tombolKecilUtama} aria-label={`Lanjutkan ${p.judul}`}>
+                              Lanjutkan
+                            </Link>
+                          ) : s?.jenis === "selesai" ? (
+                            <Link href={`/ujian/${p.id}/hasil`} className={tombolKecilSekunder} aria-label={`Hasil ${p.judul}`}>
+                              Hasil
+                            </Link>
+                          ) : (
+                            <Link href={`/ujian/${p.id}`} className={tombolKecilUtama} aria-label={`Mulai ${p.judul}`}>
+                              <PlayCircle size={20} aria-hidden />
+                              Mulai
+                            </Link>
+                          )}
+                        </li>
+                      );
+                    })}
+                    {/* Build statis: dibandingkan langsung (bukan BUILD_STATIK) supaya minifier membuang baris ebook dari bundel. */}
+                    {process.env.STATIK !== "1" && <BarisEbook edisi={edisi} />}
+                  </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {kelompok.length > 0 && (
         <section aria-labelledby="judul-bundel" className="flex flex-col gap-3">
           <h2 id="judul-bundel" className="title-3">
-            Paket try out lengkap
+            {milikPerBundel.length > 0 ? "Paket lainnya" : "Paket try out lengkap"}
           </h2>
           <ul className="grid grid-cols-2 gap-3">
             {kelompok.map(({ produk, paket: isi }) => {
@@ -362,33 +487,42 @@ export function LayarBeranda({ paket, panduan }: { paket: PaketBeranda[]; pandua
               const nomor = produk ? DAFTAR_PRODUK.indexOf(produk) + 1 : 0;
               // Bundel ganjil biru, genap kuning (pemilik: kartu bundel dibedakan warna).
               const kuning = nomor > 0 && nomor % 2 === 0;
+              const lebar = kelompok.length === 1;
               const fitur = [
                 `${isi.length} paket try out`,
                 `${isi.reduce((n, p) => n + p.jumlahSoal, 0)} soal latihan`,
                 "Pembahasan soal",
                 "Simulasi CAT",
-                ...(produk ? ["Bonus ebook PDF"] : []),
+                ...(produk ? [lebar ? `Bonus ${EBOOK_EDISI[PRODUK[produk].edisi].judul}` : "Bonus ebook PDF"] : []),
               ];
               return (
                 <li
                   key={produk ?? "lainnya"}
-                  className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface ${kelompok.length === 1 ? "col-span-2" : ""}`}
+                  className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface ${lebar ? "col-span-2" : ""}`}
                 >
-                  <div className={`flex flex-col gap-1 p-3 sm:p-4 ${kuning ? "bg-accent-soft text-warning" : "bg-primary/10 text-primary"}`}>
-                    <p className="caption-4 uppercase tracking-wide">
-                      {produk ? `Bundel ${String(nomor).padStart(2, "0")}` : "Berbayar"}
-                    </p>
+                  <div className={`flex flex-col gap-1 ${lebar ? "p-4" : "p-3 sm:p-4"} ${pita(kuning)}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="caption-4 uppercase tracking-wide">
+                        {produk ? `Bundel ${String(nomor).padStart(2, "0")}` : "Berbayar"}
+                      </p>
+                      {lebar && (
+                        <span className="caption-4 flex items-center gap-1">
+                          <LockKey size={16} aria-hidden />
+                          Terkunci
+                        </span>
+                      )}
+                    </div>
                     <h3 className="title-2 font-bold">{produk ? `Latihan SKD ${nomor}` : "Paket lainnya"}</h3>
                     <p className="caption-4">
                       {isi.length > 0 && `Paket ${isi.map((p) => p.id.replace(/^p/, "")).join(", ")}`}
                     </p>
                   </div>
-                  <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
+                  <div className={`flex flex-1 flex-col gap-3 ${lebar ? "p-4" : "p-3 sm:p-4"}`}>
                     {tawar && <p className="title-2 border-b border-border pb-3 font-bold tabular-nums">{tawar.harga}</p>}
                     <ul className="flex flex-1 flex-col gap-2">
                       {fitur.map((f) => (
-                        <li key={f} className="caption-4 flex items-start gap-1.5">
-                          <Check size={16} className="mt-px shrink-0 text-success" aria-hidden />
+                        <li key={f} className={`${lebar ? "body-6" : "caption-4"} flex items-start gap-1.5`}>
+                          <CheckCircle size={lebar ? 20 : 16} className="mt-px shrink-0 text-success" aria-hidden />
                           {f}
                         </li>
                       ))}
