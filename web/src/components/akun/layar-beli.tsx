@@ -60,6 +60,12 @@ export function LayarBeli() {
           </li>
         ))}
       </ul>
+      <p className="body-6 flex items-start gap-3 rounded-xl bg-primary/8 px-4 py-3 text-text">
+        <Info size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+        <span>
+          Pembayaran diproses lewat Mayar atas nama toko <span className="title-4">{TOKO_MAYAR}</span>, pengelola SoalSKD.
+        </span>
+      </p>
     </Kartu>
   );
 
@@ -200,12 +206,6 @@ export function LayarBeli() {
       {ringkasan}
       <Kartu>
         <LangkahBayar />
-        <p className="body-6 flex items-start gap-3 rounded-xl bg-primary/8 px-4 py-3 text-text">
-          <Info size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-          <span>
-            Pembayaran diproses lewat Mayar atas nama toko <span className="title-4">{TOKO_MAYAR}</span>, pengelola SoalSKD.
-          </span>
-        </p>
         {kabar && <Pesan jenis={kabar.jenis}>{kabar.teks}</Pesan>}
         <button type="button" onClick={bayar} disabled={proses !== null} aria-busy={proses === "bayar"} className={tombolUtama}>
           <ShoppingBag size={20} aria-hidden />
