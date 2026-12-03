@@ -68,6 +68,12 @@ export const PENJUALAN_DIBUKA: Record<IdProduk, boolean> = {
   "bundel-3to-2": true,
 };
 
+/**
+ * Nama toko yang tampil di halaman bayar Mayar (akun Mayar dipakai bersama Petualangan Pintar;
+ * nama bisnis hanya bisa diganti lewat admin Mayar). Disebut di /beli supaya pembeli tidak kaget.
+ */
+export const TOKO_MAYAR = "petualanganpintar";
+
 /** Tujuan tombol beli satu bundel, atau null kalau penjualannya belum dibuka. */
 export function tautanBeli(produk: IdProduk): string | null {
   return PENJUALAN_DIBUKA[produk] ? `/beli?produk=${produk}` : null;

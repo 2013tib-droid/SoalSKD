@@ -496,7 +496,7 @@ export const buatPesanan = onCall({ secrets: [MAYAR_API_KEY] }, async (request) 
     hasil = await buatTautanBayar(baseMayar(), MAYAR_API_KEY.value().trim(), {
       name: namaTautan(produk),
       amount: PRODUK[produk].harga,
-      description: `${PRODUK[produk].judul} (${PRODUK[produk].paket.join(', ')}) + ebook PDF. Akses aktif otomatis di akun SoalSKD-mu setelah pembayaran terverifikasi. Nomor pesanan ${orderId}.`,
+      description: `SoalSKD dikelola oleh Petualangan Pintar. ${PRODUK[produk].judul} + ebook PDF. Paket aktif otomatis di akun SoalSKD-mu setelah pembayaran terverifikasi. Nomor pesanan ${orderId}.`,
       redirectUrl: httpsSitus ? `${situs}/akun?pesanan=${orderId}` : undefined,
       coverImage: /^https:\/\//.test(sampul) ? sampul : undefined,
       expiredAt: new Date(now + UMUR_PESANAN_MS).toISOString(),
