@@ -71,9 +71,11 @@ test('gerbang: paket berbayar tertutup tanpa Firebase (gagal aman)', async () =>
   assert.deepEqual(await cekAksesPaket('p01', null), { ok: true });
 });
 
-test('saklar: DEV_BUKA_SEMUA mati, paket berbayar tidak terbuka, penjualan belum dibuka', () => {
+test('saklar: DEV_BUKA_SEMUA mati, paket berbayar tidak terbuka, penjualan dibuka lewat /beli', () => {
   assert.equal(DEV_BUKA_SEMUA, false);
   assert.equal(paketTerbuka('p02'), false);
-  assert.equal(PENJUALAN_DIBUKA['bundel-3to'], false);
-  assert.equal(tautanBeli('bundel-3to'), null);
+  assert.equal(PENJUALAN_DIBUKA['bundel-3to'], true);
+  assert.equal(PENJUALAN_DIBUKA['bundel-3to-2'], true);
+  assert.equal(tautanBeli('bundel-3to'), '/beli?produk=bundel-3to');
+  assert.equal(tautanBeli('bundel-3to-2'), '/beli?produk=bundel-3to-2');
 });

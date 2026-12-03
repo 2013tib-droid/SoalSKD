@@ -46,7 +46,9 @@ urutannya terbalik, pembeli tidak bisa membuka paket sampai functions ter-deploy
 
 - Integrasi Mayar dan Firebase **belum pernah berjalan sungguhan**. Belum ada deploy backend dan belum ada transaksi asli.
 - History git repo publik masih memuat p02–p07 lama. Keputusan pemilik: repo `SoalSKD` dijadikan privat saat deploy.
-- `PENJUALAN_DIBUKA` (`web/src/config/landing.ts`) masih `false`, jadi tombol beli nonaktif.
+- 2026-12-03: `PENJUALAN_DIBUKA` dinyalakan untuk kedua bundel (Deploy backend sungguhan sukses 2026-12-02,
+  secret Mayar terpasang, URL webhook di Mayar dan peran Token Creator sudah diisi pemilik). Berlaku di situs
+  pembeli setelah branch `produksi` diperbarui. Uji beli Rp9.900 sungguhan (`docs/firebase.md` langkah 11) belum.
 
 ## Langkah berikutnya (satu per satu)
 

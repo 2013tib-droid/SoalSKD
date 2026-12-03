@@ -64,8 +64,8 @@ export const FITUR_BUNDEL: { judul: string; detail: string }[] = [
  * Nyalakan HANYA setelah backend + Mayar siap dan uji beli sungguhan lulus (docs/firebase.md).
  */
 export const PENJUALAN_DIBUKA: Record<IdProduk, boolean> = {
-  "bundel-3to": false,
-  "bundel-3to-2": false,
+  "bundel-3to": true,
+  "bundel-3to-2": true,
 };
 
 /** Tujuan tombol beli satu bundel, atau null kalau penjualannya belum dibuka. */
