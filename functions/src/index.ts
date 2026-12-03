@@ -34,8 +34,8 @@ import { logger } from 'firebase-functions';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { HttpsError, onCall, onRequest, type CallableRequest } from 'firebase-functions/v2/https';
-import { nilaiUntukPesanan, terapkanVerifikasi, type Pesanan } from './hak';
-import { ambilPermintaanBayar, ambilTransaksi, buatPermintaanBayar, GalatMayar } from './mayar';
+import { nilaiTautanUntukPesanan, nilaiUntukPesanan, terapkanVerifikasi, type Pesanan } from './hak';
+import { ambilPermintaanBayar, ambilTransaksi, buatTautanBayar, calonTransaksiTautan, GalatMayar, tutupTautan } from './mayar';
 import { nilaiPermintaanBayar, refDariWebhook, statusWebhook } from './pembayaran';
 import {
   bacaDaftar,
@@ -272,8 +272,10 @@ export const unduhEbook = onCall(async (request) => {
 // Alur (docs/firebase.md, "Gambaran alurnya"):
 //   1. Pembeli login (Google atau email terverifikasi) → `buatPesanan(produk)`.
 //      Server membuat `orders/{orderId}` (uid dari ID token, harga dari produk.ts)
-//      lalu Single Payment Request Mayar dengan `extraData.orderId`, dan menyimpan
-//      id permintaan + id transaksi yang dikembalikan Mayar.
+//      lalu Payment Link Mayar khusus pesanan itu (`limit: 1`, `expiredAt` 24 jam,
+//      nama + sampul SoalSKD) dan menyimpan id tautannya di `mayar_ref`.
+//      (Sebelum 2026-12-03: Single Payment Request, halamannya menampilkan nama
+//      pribadi pemilik akun Mayar di "From". Pesanan lama tetap diverifikasi.)
 //   2. Pembeli membayar di halaman Mayar.
 //   3. Mayar memanggil `mayarWebhook` (payment.received) dan/atau pembeli menekan
 //      "Cek Status Pembayaran" (`cekPembayaran`). Keduanya hanya memicu
@@ -289,6 +291,12 @@ const MAYAR_WEBHOOK_TOKEN = defineSecret('MAYAR_WEBHOOK_TOKEN');
 const MAYAR_API_BASE = defineString('MAYAR_API_BASE', { default: 'https://api.mayar.id/hl/v2' });
 /** Alamat situs pembeli, mis. https://soalskd.id (tanpa garis miring di akhir). Untuk tautan kembali dari Mayar. */
 const URL_SITUS = defineString('URL_SITUS', { default: '' });
+/**
+ * Sampul Payment Link: env opsional `MAYAR_SAMPUL` (URL https) di functions/.env.
+ * Kosong = `${URL_SITUS}/sampul-mayar.png` (web/public). Bukan defineString supaya
+ * deploy dan emulator tidak menanyakannya.
+ */
+const sampulMayar = () => (process.env.MAYAR_SAMPUL ?? '').trim();
 
 /** Pesanan yang belum dibayar dianggap kedaluwarsa setelah ini (juga `expiredAt` di Mayar). */
 const UMUR_PESANAN_MS = 24 * 60 * 60 * 1000;
@@ -327,28 +335,55 @@ function idPesananBaru(): string {
   return `ord_${randomBytes(12).toString('base64url').replace(/[^A-Za-z0-9]/g, 'x')}`;
 }
 
-/** Verifikasi satu pesanan ke API Mayar lalu terapkan. Galat sementara Mayar dilempar ke pemanggil. */
-async function verifikasiPesanan(orderId: string) {
+/**
+ * Verifikasi satu pesanan ke API Mayar lalu terapkan. Galat sementara Mayar dilempar ke pemanggil.
+ * `petunjuk`: id transaksi dari isi webhook (tidak dipercaya; hanya calon yang diperiksa ke API).
+ */
+async function verifikasiPesanan(orderId: string, petunjuk: string[] = []) {
   const snap = await db.doc(`orders/${orderId}`).get();
   if (!snap.exists) return null;
   const p = snap.data() as Pesanan;
   // Final: tidak perlu bertanya ke Mayar lagi (hemat kuota 50/menit).
   if (p.status === 'aktif' || p.status === 'dicabut' || p.status === 'gagal') return { status: p.status, diberikan: false };
-  if (!p.mayarTransactionId) return { status: p.status, diberikan: false };
   const kunci = MAYAR_API_KEY.value().trim();
-  const trx = await ambilTransaksi(baseMayar(), kunci, p.mayarTransactionId);
-  let hasil = nilaiUntukPesanan(orderId, p, trx);
-  // Transaksi belum terbaca: lihat status permintaan bayarnya (hanya menunggu/kedaluwarsa, tidak pernah lunas).
-  if (trx === null && p.mayarPaymentId) {
-    const permintaan = await ambilPermintaanBayar(baseMayar(), kunci, p.mayarPaymentId);
-    if (permintaan !== null) hasil = nilaiPermintaanBayar(permintaan);
+  let hasil;
+  if (p.jalur === 'tautan') {
+    if (!p.mayarPaymentId) return { status: p.status, diberikan: false };
+    const calon = await calonTransaksiTautan(baseMayar(), kunci, p.mayarPaymentId);
+    const ids = [...new Set([...petunjuk.filter((x) => x !== p.mayarPaymentId), ...(calon ?? [])])].slice(0, 6);
+    const daftar: unknown[] = [];
+    for (const id of ids) {
+      const t = await ambilTransaksi(baseMayar(), kunci, id);
+      if (t !== null) daftar.push(t);
+    }
+    hasil = calon === null && daftar.length === 0
+      ? { jenis: 'tidak-diketahui' as const, alasan: 'tautan-tidak-ditemukan' }
+      : nilaiTautanUntukPesanan(orderId, p, daftar);
+  } else {
+    if (!p.mayarTransactionId) return { status: p.status, diberikan: false };
+    const trx = await ambilTransaksi(baseMayar(), kunci, p.mayarTransactionId);
+    hasil = nilaiUntukPesanan(orderId, p, trx);
+    // Transaksi belum terbaca: lihat status permintaan bayarnya (hanya menunggu/kedaluwarsa, tidak pernah lunas).
+    if (trx === null && p.mayarPaymentId) {
+      const permintaan = await ambilPermintaanBayar(baseMayar(), kunci, p.mayarPaymentId);
+      if (permintaan !== null) hasil = nilaiPermintaanBayar(permintaan);
+    }
   }
   if (hasil.jenis === 'tidak-cocok' || hasil.jenis === 'tidak-diketahui') {
     // Tanpa data pribadi: id pesanan + alasan saja.
     logger.warn('verifikasi: pesanan perlu ditinjau', { orderId, jenis: hasil.jenis, alasan: hasil.alasan });
   }
+  if (hasil.jenis === 'lunas' && hasil.ganda) logger.warn('verifikasi: pembayaran ganda, kembalikan dana manual', { orderId });
   const r = await terapkanVerifikasi(db, orderId, hasil);
-  if (r.diberikan) logger.info('verifikasi: paket diaktifkan', { orderId, produk: p.produk });
+  if (r.diberikan) {
+    logger.info('verifikasi: paket diaktifkan', { orderId, produk: p.produk });
+    if (p.jalur === 'tautan' && p.mayarPaymentId) {
+      // Tautan sudah terpakai: tutup supaya tidak bisa dibayar lagi. Gagal menutup tidak membatalkan akses.
+      await tutupTautan(baseMayar(), kunci, p.mayarPaymentId).catch((e) =>
+        logger.warn('verifikasi: tautan gagal ditutup', { orderId, pesan: (e as Error).message }),
+      );
+    }
+  }
   return r;
 }
 
@@ -378,6 +413,11 @@ function galatMayarKeKlien(e: unknown): never {
     throw new HttpsError('unavailable', 'Sistem pembayaran belum bisa dihubungi. Coba lagi sebentar lagi.');
   }
   throw e;
+}
+
+/** "Bundel 1: 3 Try Out SKD" → "SoalSKD Bundel 1" (nama di halaman bayar Mayar). */
+function namaTautan(produk: keyof typeof PRODUK): string {
+  return `SoalSKD ${PRODUK[produk].judul.split(':')[0].trim()}`;
 }
 
 /**
@@ -423,6 +463,7 @@ export const buatPesanan = onCall({ secrets: [MAYAR_API_KEY] }, async (request) 
       status: 'membuat',
       mayarPaymentId: null,
       mayarTransactionId: null,
+      jalur: 'tautan',
       link: null,
       expiresAt: now + UMUR_PESANAN_MS,
       createdAt: now,
@@ -448,30 +489,30 @@ export const buatPesanan = onCall({ secrets: [MAYAR_API_KEY] }, async (request) 
   }
 
   const situs = URL_SITUS.value().trim().replace(/\/+$/, '');
+  const httpsSitus = /^https:\/\//.test(situs);
+  const sampul = sampulMayar() || (httpsSitus ? `${situs}/sampul-mayar.png` : '');
   let hasil;
   try {
-    hasil = await buatPermintaanBayar(baseMayar(), MAYAR_API_KEY.value().trim(), {
-      name: `SoalSKD ${PRODUK[produk].judul}`,
+    hasil = await buatTautanBayar(baseMayar(), MAYAR_API_KEY.value().trim(), {
+      name: namaTautan(produk),
       amount: PRODUK[produk].harga,
-      email,
-      description: `SoalSKD ${PRODUK[produk].judul} (${PRODUK[produk].paket.join(', ')}) + ebook PDF. Pesanan ${orderId}.`,
-      redirectUrl: /^https:\/\//.test(situs) ? `${situs}/akun?pesanan=${orderId}` : undefined,
+      description: `${PRODUK[produk].judul} (${PRODUK[produk].paket.join(', ')}) + ebook PDF. Akses aktif otomatis di akun SoalSKD-mu setelah pembayaran terverifikasi. Nomor pesanan ${orderId}.`,
+      redirectUrl: httpsSitus ? `${situs}/akun?pesanan=${orderId}` : undefined,
+      coverImage: /^https:\/\//.test(sampul) ? sampul : undefined,
       expiredAt: new Date(now + UMUR_PESANAN_MS).toISOString(),
-      extraData: { orderId },
+      limit: 1,
     });
   } catch (e) {
     await db.doc(`orders/${orderId}`).update({ status: 'gagal', problem: 'mayar-buat-gagal', updatedAt: Date.now() });
     galatMayarKeKlien(e);
   }
 
-  // Indeks referensi Mayar → pesanan. create(): satu transaksi Mayar hanya milik satu pesanan.
+  // Indeks tautan Mayar → pesanan. create(): satu tautan hanya milik satu pesanan.
   await db.runTransaction(async (tx) => {
-    tx.create(db.doc(`mayar_ref/${hasil.transactionId}`), { orderId, jenis: 'transaksi' });
-    tx.create(db.doc(`mayar_ref/${hasil.id}`), { orderId, jenis: 'pembayaran' });
+    tx.create(db.doc(`mayar_ref/${hasil.id}`), { orderId, jenis: 'tautan' });
     const ubah = {
       status: 'menunggu' as const,
       mayarPaymentId: hasil.id,
-      mayarTransactionId: hasil.transactionId,
       link: hasil.link,
       updatedAt: Date.now(),
     };
@@ -591,8 +632,19 @@ export const mayarWebhook = onRequest(
     }
 
     try {
-      const r = await verifikasiPesanan(orderId);
-      await db.doc(`mayar_events/${idCatatan}`).set({ ...catatan, hasil: r?.status ?? 'tidak-ada' }, { merge: true });
+      const r = await verifikasiPesanan(orderId, refs);
+      let hasilCatatan: string = r?.status ?? 'tidak-ada';
+      if (r?.status === 'aktif' && !r.diberikan) {
+        // Pesanan sudah aktif dari transaksi lain: kemungkinan bayar dua kali (tautan sudah ditutup
+        // dan `limit: 1`, jadi jarang). Akses tidak berubah; pemilik meninjau dan mengembalikan dana.
+        const o = (await db.doc(`orders/${orderId}`).get()).data() ?? {};
+        const trxWebhook = refs.filter((x) => x !== o.mayarPaymentId);
+        if (o.jalur === 'tautan' && o.mayarTransactionId && trxWebhook.length && !trxWebhook.includes(o.mayarTransactionId)) {
+          hasilCatatan = 'aktif-transaksi-lain-tinjau';
+          logger.warn('mayarWebhook: pesanan aktif menerima transaksi lain, tinjau bayar ganda', { orderId, refs });
+        }
+      }
+      await db.doc(`mayar_events/${idCatatan}`).set({ ...catatan, hasil: hasilCatatan }, { merge: true });
       res.status(200).json({ ok: true, status: r?.status ?? null });
     } catch (e) {
       if (e instanceof GalatMayar && e.sementara) {

@@ -1,8 +1,10 @@
 /**
- * Klien kecil Mayar Headless API V2 (docs.mayar.id/api-reference-v2), hanya dua
- * endpoint yang dipakai:
- *   POST /payments/create      Single Payment Request (checkout dinamis per pesanan)
- *   GET  /transactions/{id}    Detail transaksi (sumber kebenaran status bayar)
+ * Klien kecil Mayar Headless API V2 (docs.mayar.id/api-reference-v2):
+ *   POST /products/payment-link/create   Payment Link, satu per pesanan (sejak 2026-12-03)
+ *   GET  /products/{id}[/transactions]   calon transaksi sebuah tautan
+ *   POST /products/{id}/close            tutup tautan setelah lunas
+ *   GET  /transactions/{id}              detail transaksi (sumber kebenaran status bayar)
+ *   GET  /payments/{id}                  hanya untuk pesanan lama (Single Payment Request)
  *
  * API key (Bearer) hanya ada di Secret Manager dan hanya dipakai di sini, di server.
  * Batas Mayar: 50 permintaan/menit per API key (docs: API Rate Limit).
@@ -45,40 +47,83 @@ async function panggil(base: string, kunci: string, jalur: string, init: Request
   return env.data;
 }
 
-export type PermintaanBayar = {
+export type TautanBayar = {
   name: string;
   amount: number;
-  email?: string;
   description?: string;
   redirectUrl?: string;
+  /** URL gambar sampul (docs tidak menyebut formatnya; bila ditolak, dibuat ulang tanpa sampul). */
+  coverImage?: string;
   expiredAt?: string;
-  extraData?: Record<string, string>;
+  /** Batas pembelian. Satu tautan per pesanan → 1. */
+  limit?: number;
 };
 
-export type HasilPermintaan = { id: string; transactionId: string; link: string };
-
-const PESAN_REDIRECT_DITOLAK = /redirectUrl is not supported/i;
+export type HasilTautan = { id: string; link: string };
 
 /**
- * Membuat Single Payment Request. Docs: bila `redirectUrl` tidak bisa disimpan,
- * Mayar menolak dengan 400 "redirectUrl is not supported…". Saat itu terjadi,
- * permintaan diulang sekali tanpa `redirectUrl` (pembeli kembali sendiri ke situs).
+ * Membuat Payment Link (`POST /products/payment-link/create`), satu per pesanan.
+ * Halaman Payment Link menampilkan produk (nama, sampul, deskripsi), bukan tagihan
+ * "From <nama akun>" seperti Single Payment Request. Payment Link tidak punya
+ * `extraData`; pesanan diikat lewat id tautan (`paymentLink.id` di detail transaksi).
+ * Bila Mayar menolak dengan 400 dan ada `coverImage`, diulang sekali tanpa sampul
+ * supaya pembeli tetap bisa membayar.
  */
-export async function buatPermintaanBayar(base: string, kunci: string, body: PermintaanBayar): Promise<HasilPermintaan> {
+export async function buatTautanBayar(base: string, kunci: string, body: TautanBayar): Promise<HasilTautan> {
   let data: unknown;
   try {
-    data = await panggil(base, kunci, '/payments/create', { method: 'POST', body: JSON.stringify(body) });
+    data = await panggil(base, kunci, '/products/payment-link/create', { method: 'POST', body: JSON.stringify(body) });
   } catch (e) {
-    if (!(e instanceof GalatMayar) || e.status !== 400 || !body.redirectUrl || !PESAN_REDIRECT_DITOLAK.test(e.pesanServer)) throw e;
-    const { redirectUrl: _abaikan, ...tanpaRedirect } = body;
-    data = await panggil(base, kunci, '/payments/create', { method: 'POST', body: JSON.stringify(tanpaRedirect) });
+    if (!(e instanceof GalatMayar) || e.status !== 400 || !body.coverImage) throw e;
+    const { coverImage: _abaikan, ...tanpaSampul } = body;
+    data = await panggil(base, kunci, '/products/payment-link/create', { method: 'POST', body: JSON.stringify(tanpaSampul) });
   }
   const d = (data ?? {}) as Record<string, unknown>;
   const id = typeof d.id === 'string' ? d.id : '';
-  const transactionId = typeof d.transactionId === 'string' ? d.transactionId : '';
   const link = typeof d.link === 'string' ? d.link : '';
-  if (!id || !transactionId || !/^https:\/\//.test(link)) throw new GalatMayar(502, 'respons-buat-tidak-lengkap', false);
-  return { id, transactionId, link };
+  if (!id || !/^https:\/\//.test(link)) throw new GalatMayar(502, 'respons-buat-tidak-lengkap', false);
+  return { id, link };
+}
+
+/**
+ * Calon id transaksi sebuah Payment Link: `transactions[].id` dari `GET /products/{id}`
+ * dan baris riwayat saldo `GET /products/{id}/transactions` (`paymentLinkTransactionId`,
+ * `transactionId`). Hanya CALON: masing-masing tetap diperiksa lewat `GET /transactions/{id}`
+ * dan wajib `paymentLink.id` sama dengan tautan pesanan. Null bila produk 404.
+ */
+export async function calonTransaksiTautan(base: string, kunci: string, id: string): Promise<string[] | null> {
+  const hasil: string[] = [];
+  const tambah = (v: unknown) => {
+    if (typeof v === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(v) && !hasil.includes(v)) hasil.push(v);
+  };
+  let produk: unknown;
+  try {
+    produk = await panggil(base, kunci, `/products/${encodeURIComponent(id)}`);
+  } catch (e) {
+    if (e instanceof GalatMayar && e.status === 404) return null;
+    throw e;
+  }
+  const trx = (produk as { transactions?: unknown } | null)?.transactions;
+  if (Array.isArray(trx)) for (const t of trx) tambah((t as { id?: unknown } | null)?.id);
+  try {
+    const riwayat = await panggil(base, kunci, `/products/${encodeURIComponent(id)}/transactions?limit=10`);
+    if (Array.isArray(riwayat)) {
+      for (const r of riwayat) {
+        const b = (r ?? {}) as Record<string, unknown>;
+        tambah(b.paymentLinkTransactionId);
+        tambah(b.transactionId);
+      }
+    }
+  } catch (e) {
+    // Riwayat saldo hanya pelengkap; galat sementara tetap dilempar supaya dicoba lagi.
+    if (!(e instanceof GalatMayar) || e.sementara) throw e;
+  }
+  return hasil;
+}
+
+/** Tutup Payment Link (`POST /products/{id}/close`) supaya tidak bisa dibayar lagi. */
+export async function tutupTautan(base: string, kunci: string, id: string): Promise<void> {
+  await panggil(base, kunci, `/products/${encodeURIComponent(id)}/close`, { method: 'POST' });
 }
 
 /** Detail transaksi; null bila Mayar menjawab 404 (transaksi tidak ada). */

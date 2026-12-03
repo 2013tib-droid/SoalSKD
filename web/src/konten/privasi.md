@@ -30,10 +30,10 @@ Firebase Authentication juga mengirim email verifikasi dan email atur ulang kata
 
 ### Kalau kamu membeli
 
-Kamu membeli dari akunmu. Saat kamu menekan Bayar, server kami membuat pesanan dan meminta Mayar membuat tagihan untuk pesanan itu. Kami menyimpan:
+Kamu membeli dari akunmu. Saat kamu menekan Bayar, server kami membuat pesanan dan meminta Mayar membuat tautan bayar khusus untuk pesanan itu. Nama, email, dan nomor HP yang diminta di halaman bayar kamu isi sendiri di Mayar. Kami menyimpan:
 
-- ID akun dan email akunmu (email ini juga kami kirim ke Mayar untuk tagihan dan bukti bayar);
-- produk, harga, status pesanan, waktu dibuat dan dibayar, serta ID tagihan dan ID transaksi dari Mayar;
+- ID akun dan email akunmu (email akun tidak kami kirim ke Mayar);
+- produk, harga, status pesanan, waktu dibuat dan dibayar, serta ID tautan bayar dan ID transaksi dari Mayar;
 - email yang dipakai saat membayar di Mayar, kalau berbeda dengan email akun, dan catatan kalau pesanan perlu ditinjau manual.
 
 Status pembayaran kami tanyakan langsung ke Mayar dari server. Mayar juga mengirim pemberitahuan pembayaran ke server kami; isinya (nama, email, nomor HP pembayar, produk, jumlah) kami pakai untuk mencocokkan pesanan, dan email, produk, serta jumlahnya kami catat. Kalau kamu menukar kode hadiah, kami mencatat akun yang menukarnya dan kapan.
@@ -67,7 +67,7 @@ Kami tidak memakai datamu untuk iklan dan tidak mengirim email promosi. Kami sen
 | Google Firebase: Authentication | Akun dan login | Pusat data Google, termasuk di luar Indonesia |
 | Google Cloud Storage | File ebook dan bank soal berbayar (tidak berisi data pribadi) | Jakarta (asia-southeast2) |
 | Google Cloud Logging | Log teknis | Pusat data Google |
-| Mayar | Tagihan, pembayaran, dan bukti bayar (menerima email akunmu) | Lihat kebijakan privasi Mayar |
+| Mayar | Halaman bayar, pembayaran, dan bukti bayar (menerima data yang kamu isi di halaman bayar Mayar) | Lihat kebijakan privasi Mayar |
 | GitHub Pages | Hanya situs uji coba (tanpa login dan pembayaran) | Server GitHub di luar Indonesia |
 
 Sebagian data diproses di luar Indonesia, yaitu di Singapura dan di pusat data Google lainnya. Setiap pihak di atas memproses data sesuai kebijakan privasinya sendiri.

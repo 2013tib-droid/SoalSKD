@@ -18,7 +18,7 @@ function bacaProduk(v: string | null): IdProduk | null {
 
 /**
  * Checkout: wajib login (Google diutamakan, email+sandi harus terverifikasi), lalu server
- * membuat tagihan Mayar yang terikat ke akun ini. Harga dan akun ditentukan server.
+ * membuat tautan bayar Mayar yang terikat ke akun ini. Harga dan akun ditentukan server.
  */
 export function LayarBeli() {
   const akun = useAkun({ wajib: true });

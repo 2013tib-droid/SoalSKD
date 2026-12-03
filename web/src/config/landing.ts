@@ -59,7 +59,7 @@ export const FITUR_BUNDEL: { judul: string; detail: string }[] = [
 
 /**
  * Penjualan per bundel. `true` = tombol beli membuka checkout SoalSKD (`/beli?produk=…`):
- * login → server membuat tagihan Mayar untuk akun itu → paket aktif otomatis setelah lunas.
+ * login → server membuat tautan bayar Mayar untuk akun itu → paket aktif otomatis setelah lunas.
  * `false` = tombol tampil nonaktif "Pembelian segera dibuka" (tidak ada tautan mati).
  * Nyalakan HANYA setelah backend + Mayar siap dan uji beli sungguhan lulus (docs/firebase.md).
  */
