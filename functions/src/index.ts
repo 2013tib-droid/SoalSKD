@@ -453,7 +453,8 @@ export const buatPesanan = onCall({ secrets: [MAYAR_API_KEY] }, async (request) 
     hasil = await buatPermintaanBayar(baseMayar(), MAYAR_API_KEY.value().trim(), {
       name: `SoalSKD ${PRODUK[produk].judul}`,
       amount: PRODUK[produk].harga,
-      email,
+      // Email pembeli sengaja TIDAK dikirim: Mayar menampilkannya di halaman bayar
+      // (permintaan pemilik). Akses tetap terikat uid lewat extraData.orderId.
       description: `SoalSKD ${PRODUK[produk].judul} (${PRODUK[produk].paket.join(', ')}) + ebook PDF. Pesanan ${orderId}.`,
       redirectUrl: /^https:\/\//.test(situs) ? `${situs}/akun?pesanan=${orderId}` : undefined,
       expiredAt: new Date(now + UMUR_PESANAN_MS).toISOString(),

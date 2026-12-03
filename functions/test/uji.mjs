@@ -203,7 +203,7 @@ const o1 = b1.hasil ? await pesanan(b1.hasil.orderId) : null;
 cek('pesanan dibuat: menunggu + tautan Mayar', b1.hasil?.status === 'menunggu' && b1.hasil.link?.startsWith('https://'), b1);
 cek('pesanan terikat uid dari token, harga dari server', o1?.uid === ani.uid && o1.amount === 9900 && o1.currency === 'IDR' && o1.email === 'ani@contoh.test');
 const kirimMayar = mayar.dibuat.at(-1);
-cek('Mayar menerima nominal, email akun, extraData.orderId', kirimMayar?.amount === 9900 && kirimMayar.email === 'ani@contoh.test'
+cek('Mayar menerima nominal + extraData.orderId, tanpa email pembeli', kirimMayar?.amount === 9900 && !('email' in kirimMayar)
   && kirimMayar.extraData?.orderId === b1.hasil?.orderId, kirimMayar);
 cek('redirectUrl ke /akun?pesanan=…, tanpa nomor HP', kirimMayar?.redirectUrl === `https://contoh.test/akun?pesanan=${b1.hasil?.orderId}` && !('mobile' in kirimMayar));
 cek('belum dibayar → paket belum terbuka', (await paketAkun(ani.uid)).length === 0);
