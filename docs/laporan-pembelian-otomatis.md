@@ -29,9 +29,11 @@ webhook, bayar ganda, sampul ditolak, pesanan lama).
 format `coverImage` (docs tidak menyebut URL/base64/id; bila ditolak 400, dibuat ulang tanpa
 sampul), arti `limit` saat pembayaran pertama masih tertunda, isi `productId` webhook untuk
 Payment Link (diharapkan = id tautan; kalau tidak, cek status tetap berjalan lewat tombol), dan
-apakah halaman Payment Link benar-benar tidak menampilkan nama pemilik. Ganti juga nama
-profil/akun Mayar ke nama netral: `merchantName` = "Your Account name" bisa muncul di email
-bukti bayar Mayar.
+apakah halaman Payment Link benar-benar tidak menampilkan nama pemilik. Nama akun Mayar
+tidak bisa diubah (terikat nama rekening), jadi nama itu masih mungkin muncul di email bukti
+bayar atau portal pelanggan Mayar (`merchantName` = "Your Account name"); periksa saat uji beli.
+Detail transaksi Mayar memisahkan `user.name` ("Merchant store name") dari `user.account.name`,
+jadi nama toko/bisnis kemungkinan bisa diatur terpisah.
 
 ## 0. Verifikasi kemampuan Mayar (docs.mayar.id, dibaca langsung 2026-11-24)
 
