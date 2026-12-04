@@ -80,3 +80,4 @@ Format: `path` · fungsi · catatan pakai (props penting, varian)
 - `pemasaran/cover-bundel-{1,2}.html` · cover produk Mayar 1080×1080 (PNG 2x), gaya promo landing; render ulang dengan Playwright screenshot viewport 1080, deviceScaleFactor 2
 - `web/src/components/nav-bawah.tsx` `NavBawah` + `RUANG_NAV` · bottom nav Try Out · Riwayat · Akun dan padding bawah isi halaman · dipakai /try-out, /riwayat, `LayarAkun nav` (/akun)
 - `web/src/components/riwayat/layar-riwayat.tsx` `LayarRiwayat` · /riwayat: 2 ubin (try out selesai, skor tertinggi) + kartu per percobaan (total, TWK/TIU/TKP vs PG dari config, chip Memenuhi/Belum memenuhi PG; paket mini tanpa PG); "Lihat hasil & pembahasan" hanya untuk percobaan terakhir yang rekamannya masih di perangkat
+- `web/src/components/landing/tombol-bundel.tsx` `TombolBundel` · tombol kartu harga landing: bundel yang sudah dimiliki akun login jadi "Mulai try out" (→ /try-out), selain itu tampil tombol beli bawaan (children)
