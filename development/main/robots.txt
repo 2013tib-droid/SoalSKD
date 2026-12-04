@@ -1,0 +1,7 @@
+User-Agent: *
+Allow: /
+Disallow: /akun
+Disallow: /ujian/
+Disallow: /beli
+Disallow: /aktivasi
+
