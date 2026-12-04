@@ -74,6 +74,7 @@ Format: `path` · fungsi · catatan pakai (props penting, varian)
 - `functions/scripts/admin.mjs` · alat admin pemilik: `kode`, `cari`, `cabut-pesanan`, `cabut-kode`, `kedaluwarsakan` (tanpa endpoint publik)
 - `web/scripts/cek-bocor.mjs` · gagal bila id/teks/pembahasan/SVG paket berbayar ada di `out/` atau `.next/static`
 - `web/src/components/logo.tsx` `LogoSoalSkd` · monogram SKD pemilik (`web/src/aset/logo-skd.png`) di ubin putih (tetap putih di mode gelap) + nama · dipakai landing dan /masuk
+- `web/src/app/{favicon.ico,icon.png,apple-icon.png}` · ikon situs dari monogram SKD di ubin putih (dibuat dari `logo-skd.png`); `web/src/app/robots.ts` · robots.txt statis, `/akun`, `/ujian/`, `/beli`, `/aktivasi` tidak dirayapi
 - `web/src/components/akun/perangkat-akun.tsx` `DaftarPerangkat` · daftar perangkat akun (ikon, nama, "Perangkat ini"/terakhir aktif) + tombol per perangkat lain · dipakai pilihan "akun penuh" di /masuk dan bagian Perangkat di /akun
 - `web/src/components/akun/ui.tsx` `Kolom`/`KolomSandi` prop `ikon` (ikon kiri), `TombolGoogle` prop `label` + logo G berwarna, `Pemisah` prop `teks`
 - `pemasaran/cover-bundel-{1,2}.html` · cover produk Mayar 1080×1080 (PNG 2x), gaya promo landing; render ulang dengan Playwright screenshot viewport 1080, deviceScaleFactor 2
