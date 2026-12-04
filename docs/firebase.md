@@ -443,6 +443,7 @@ node scripts/admin.mjs --project PROJECT_ID cari pembeli@contoh.com          # p
 node scripts/admin.mjs --project PROJECT_ID kode bundel-3to 1 kompensasi     # kode cadangan
 node scripts/admin.mjs --project PROJECT_ID cabut-pesanan ord_xxx refund     # cabut akses (refund/chargeback)
 node scripts/admin.mjs --project PROJECT_ID cabut-kode ABC-DEF-GHJ bocor      # cabut kode cadangan
+node scripts/admin.mjs --project PROJECT_ID kedaluwarsakan pembeli@contoh.com # pesanan menunggu → kedaluwarsa (Bayar membuat tautan baru); bisa juga ord_xxx
 ```
 
 Kode cadangan ditukar pembeli di `/aktivasi` (email terverifikasi, 10 salah per jam).

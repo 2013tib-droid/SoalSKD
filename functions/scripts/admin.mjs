@@ -10,6 +10,9 @@
 //   node scripts/admin.mjs --project ID cari email@contoh.com
 //   node scripts/admin.mjs --project ID cabut-pesanan ord_xxx alasan...
 //   node scripts/admin.mjs --project ID cabut-kode ABC-DEF-GHJ alasan...
+//   node scripts/admin.mjs --project ID kedaluwarsakan <ord_xxx|email> [alasan...]
+//     Pesanan yang masih menunggu dianggap kedaluwarsa: tombol Bayar membuat tautan Mayar baru.
+//     Dengan email: semua pesanan menunggu milik akun itu. Paket tidak berubah.
 //
 // Di emulator: FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/admin.mjs --project demo-soalskd ...
 import { createRequire } from 'node:module';
@@ -17,7 +20,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(new URL('../package.json', import.meta.url));
 const { initializeApp, applicationDefault } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
-const { buatKodeCadangan, cabutKode, cabutPesanan } = require('./lib/hak.js');
+const { buatKodeCadangan, cabutKode, cabutPesanan, kedaluwarsakanPesanan } = require('./lib/hak.js');
 
 const args = process.argv.slice(2);
 const iProject = args.indexOf('--project');
@@ -30,7 +33,8 @@ function pakai() {
   node scripts/admin.mjs --project ID kode <bundel-3to|bundel-3to-2> [jumlah] [catatan]
   node scripts/admin.mjs --project ID cari <email>
   node scripts/admin.mjs --project ID cabut-pesanan <orderId> <alasan>
-  node scripts/admin.mjs --project ID cabut-kode <kode> <alasan>`);
+  node scripts/admin.mjs --project ID cabut-kode <kode> <alasan>
+  node scripts/admin.mjs --project ID kedaluwarsakan <orderId|email> [alasan]`);
   process.exit(1);
 }
 if (!project || !perintah) pakai();
@@ -82,6 +86,28 @@ switch (perintah) {
     if (!kode || !alasan.length) pakai();
     const hak = await cabutKode(db, kode, alasan.join(' '));
     console.log(hak ? `Kode dicabut. Paket akun pemakainya sekarang: ${hak.paket.join(', ') || '(tidak ada)'}` : 'Kode (belum dipakai) dicabut.');
+    break;
+  }
+  case 'kedaluwarsakan': {
+    const [sasaran, ...alasan] = sisa;
+    if (!sasaran) pakai();
+    const catatan = alasan.join(' ') || 'manual admin';
+    let ids = [sasaran];
+    if (sasaran.includes('@')) {
+      const email = sasaran.trim().toLowerCase();
+      const q = await db.collection('orders').where('email', '==', email).where('status', 'in', ['menunggu', 'membuat']).get();
+      ids = q.docs.map((d) => d.id);
+      if (!ids.length) console.log(`Tidak ada pesanan menunggu untuk ${email}.`);
+    }
+    for (const id of ids) {
+      try {
+        const r = await kedaluwarsakanPesanan(db, id, catatan);
+        console.log(`  ${id}  ${r.produk}  → kedaluwarsa`);
+      } catch (e) {
+        console.log(`  ${id}  dilewati: ${e.message}`);
+      }
+    }
+    if (ids.length) console.log('Tekan Bayar lagi di situs untuk mendapat tautan Mayar baru. Tautan lama yang tetap dibayar masih diaktifkan otomatis.');
     break;
   }
   default:

@@ -210,6 +210,31 @@ export async function cabutPesanan(db: Firestore, orderId: string, alasan: strin
   });
 }
 
+/**
+ * Menganggap pesanan yang masih menunggu sudah kedaluwarsa (alat admin), supaya tombol Bayar
+ * membuat pesanan dan tautan Mayar baru. Tidak menyentuh hak paket. Kalau tautan lama ternyata
+ * tetap dibayar, verifikasi berikutnya masih mengaktifkannya (`statusBerikut`: kedaluwarsa + lunas → aktif).
+ * Pesanan selain `menunggu`/`membuat` ditolak.
+ */
+export async function kedaluwarsakanPesanan(db: Firestore, orderId: string, alasan: string) {
+  const ref = db.doc(`orders/${orderId}`);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new Error('pesanan tidak ada');
+    const p = snap.data() as Pesanan & Record<string, unknown>;
+    if (p.status !== 'menunggu' && p.status !== 'membuat') throw new Error(`pesanan berstatus ${p.status}, bukan menunggu`);
+    const ubah = {
+      status: 'kedaluwarsa' as const,
+      dikedaluwarsakanPada: Date.now(),
+      alasanKedaluwarsa: alasan.slice(0, 200),
+      updatedAt: Date.now(),
+    };
+    tx.update(ref, ubah);
+    tx.set(db.doc(`users/${p.uid}/pembelian/${orderId}`), cerminPembelian(orderId, { ...p, ...ubah }));
+    return { produk: p.produk, email: p.email };
+  });
+}
+
 /** Mencabut kode cadangan yang sudah/belum dipakai (mis. kode giveaway bocor). */
 export async function cabutKode(db: Firestore, kode: string, alasan: string) {
   const id = kode.toUpperCase().replace(/[^A-Z0-9]/g, '');

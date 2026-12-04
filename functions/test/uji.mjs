@@ -10,7 +10,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore } = require('firebase-admin/firestore');
 const { getStorage } = require('firebase-admin/storage');
-const { buatKodeCadangan, cabutKode, cabutPesanan } = require('./lib/hak.js');
+const { buatKodeCadangan, cabutKode, cabutPesanan, kedaluwarsakanPesanan } = require('./lib/hak.js');
 
 const PROJECT = 'demo-soalskd';
 const FN = `http://127.0.0.1:5001/${PROJECT}/asia-southeast2`;
@@ -413,6 +413,25 @@ const [cD, w1, w2] = await Promise.all([cekBayar(down.token, bDown.hasil.orderId
 const userDown = (await db.doc(`users/${down.uid}`).get()).data();
 cek('Mayar pulih: cek + 2 webhook bersamaan → aktif sekali', cD.hasil?.status === 'aktif' && w1.status === 200 && w2.status === 200
   && JSON.stringify(userDown.paket) === '["p02","p03","p04"]', { cD, w1: w1.json, userDown });
+
+console.log('Admin: kedaluwarsakan pesanan menunggu');
+const reset = await daftar('reset@contoh.test', true);
+const bR1 = await beli(reset.token, 'bundel-3to');
+await kedaluwarsakanPesanan(db, bR1.hasil.orderId, 'uji');
+const oR1 = await pesanan(bR1.hasil.orderId);
+const cR1 = (await db.doc(`users/${reset.uid}/pembelian/${bR1.hasil.orderId}`).get()).data();
+cek('kedaluwarsakan → pesanan + cermin kedaluwarsa, tanpa tautan', oR1.status === 'kedaluwarsa' && oR1.alasanKedaluwarsa === 'uji'
+  && cR1?.status === 'kedaluwarsa' && cR1.link === null, { oR1, cR1 });
+const bR2 = await beli(reset.token, 'bundel-3to');
+cek('setelah dikedaluwarsakan, Bayar membuat pesanan + tautan baru', bR2.hasil?.orderId !== bR1.hasil.orderId
+  && bR2.hasil?.link && bR2.hasil.link !== bR1.hasil.link, bR2);
+let galatReset = null;
+try { await kedaluwarsakanPesanan(db, bR1.hasil.orderId, 'lagi'); } catch (e) { galatReset = e.message; }
+cek('pesanan yang bukan menunggu ditolak', galatReset === 'pesanan berstatus kedaluwarsa, bukan menunggu', galatReset);
+const trxReset = await mulaiBayar(bR1.hasil.orderId);
+lunaskan(trxReset);
+await webhook(await bayarTautan(trxReset));
+cek('tautan lama tetap dibayar → tetap aktif otomatis', (await pesanan(bR1.hasil.orderId)).status === 'aktif' && (await paketAkun(reset.uid)).length === 3);
 
 console.log('Pesanan lama (Single Payment Request, sebelum Payment Link) tetap diverifikasi');
 const lama = await daftar('pesananlama@contoh.test', true);
