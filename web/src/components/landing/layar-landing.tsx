@@ -30,6 +30,7 @@ import { tombolBesar, tombolNonaktif, tombolSekunder, tombolUtama as tombolUtama
 import { EMAIL_KONTAK } from "@/config/legal";
 import { PRODUK, type IdProduk } from "@/config/produk";
 import { Muncul } from "./gerak";
+import { TombolBundel } from "./tombol-bundel";
 
 export type DataLanding = {
   jumlahPaket: number;
@@ -389,17 +390,19 @@ export function LayarLanding({ data, soalHero }: Props) {
                           ))}
                         </ul>
                         <div className="mt-auto">
-                          {beli ? (
-                            <Link href={beli} className={`${tombolUtama} w-full`}>
-                              <ShoppingBag size={20} aria-hidden />
-                              Beli {x.nama.split(":")[0]} {x.harga}
-                            </Link>
-                          ) : (
-                            <span role="link" aria-disabled="true" className={`${tombolBesar(tombolNonaktif)} w-full`}>
-                              <ShoppingBag size={20} aria-hidden />
-                              Pembelian segera dibuka
-                            </span>
-                          )}
+                          <TombolBundel produk={x.produk} kelas={tombolUtama}>
+                            {beli ? (
+                              <Link href={beli} className={`${tombolUtama} w-full`}>
+                                <ShoppingBag size={20} aria-hidden />
+                                Beli {x.nama.split(":")[0]} {x.harga}
+                              </Link>
+                            ) : (
+                              <span role="link" aria-disabled="true" className={`${tombolBesar(tombolNonaktif)} w-full`}>
+                                <ShoppingBag size={20} aria-hidden />
+                                Pembelian segera dibuka
+                              </span>
+                            )}
+                          </TombolBundel>
                         </div>
                       </div>
                     </li>
