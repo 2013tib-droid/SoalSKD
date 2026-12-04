@@ -1,6 +1,6 @@
 "use client";
 
-import { Play, ShoppingBag } from "@phosphor-icons/react";
+import { Play, ShoppingBag, SignOut } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -221,11 +221,12 @@ export function LayarAkunSaya({ paket }: { paket: PaketRingkas[] }) {
 
       <Bantuan />
 
-      <p className="body-6 text-text-muted">
-        <button type="button" onClick={() => void akun.keluar()} className={tautanTeks}>
+      <div className="flex justify-center pt-2">
+        <button type="button" onClick={() => void akun.keluar()} className={`${tombolSekunderRingkas} min-w-40`}>
+          <SignOut size={20} aria-hidden />
           Keluar
         </button>
-      </p>
+      </div>
     </LayarAkun>
   );
 }
