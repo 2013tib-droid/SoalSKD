@@ -249,18 +249,6 @@ const TANYA: { t: string; j: React.ReactNode }[] = [
     j: "Tagihan yang kedaluwarsa tidak ditagih lagi. Buat pembayaran baru dari pesanan tersebut atau dari halaman harga.",
   },
   {
-    t: "Punya kode hadiah atau kompensasi?",
-    j: (
-      <>
-        Tukar di{" "}
-        <Link href="/aktivasi" className={tautanTeks}>
-          halaman Tukar kode
-        </Link>
-        .
-      </>
-    ),
-  },
-  {
     t: "Pengembalian dana",
     j: (
       <>
