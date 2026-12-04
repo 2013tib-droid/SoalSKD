@@ -127,6 +127,14 @@ for (const [jalur, teks] of [['/try-out/', 'Try out'], ['/aktivasi/', 'Tukar kod
   await page.goto(`${URL_}${jalur}`);
   cek(`${jalur} memuat "${teks}"`, (await page.content()).includes(teks));
 }
+await page.goto(`${URL_}/riwayat/`);
+cek('/riwayat tampil', await page.getByRole('heading', { name: 'Riwayat Try Out' }).isVisible());
+const nav = page.getByRole('navigation', { name: 'Navigasi aplikasi' });
+cek('bottom nav: Try Out, Riwayat, Akun', (await nav.getByRole('link').allInnerTexts()).map((t) => t.trim()).join('|') === 'Try Out|Riwayat|Akun');
+cek('bottom nav menandai halaman aktif', (await nav.locator('[aria-current="page"]').innerText()).trim() === 'Riwayat');
+await nav.getByRole('link', { name: 'Akun' }).click();
+await page.waitForURL(/\/akun\/?$/);
+cek('bottom nav ke /akun', await page.getByRole('heading', { name: 'Akun saya' }).isVisible());
 cek('tanpa galat JavaScript di halaman', galatHalaman.length === 0, galatHalaman);
 
 await browser.close();

@@ -4,6 +4,8 @@ import { ArrowLeft, CheckCircle, Eye, EyeSlash, Info, WarningCircle, type Icon }
 import Link from "next/link";
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
 
+import { LogoSoalSkd } from "@/components/logo";
+import { NavBawah, RUANG_NAV } from "@/components/nav-bawah";
 import { tombolSekunder as sekunder, tombolUtama as utama } from "@/components/tombol";
 
 export const tombolUtama = `${utama} w-full`;
@@ -15,16 +17,21 @@ export function LayarAkun({
   judul,
   keterangan,
   kembali = { href: "/", label: "Halaman utama" },
+  nav = false,
   children,
 }: {
   judul: string;
   keterangan?: ReactNode;
   kembali?: { href: string; label: string };
+  /** Layar aplikasi (/akun): logo di atas dan bottom nav, tanpa tautan kembali. */
+  nav?: boolean;
   children: ReactNode;
 }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-4 pt-6 pb-10">
+    <main className={`mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-4 ${nav ? `pt-4 ${RUANG_NAV}` : "pt-6 pb-10"}`}>
+      {nav && <LogoSoalSkd besar />}
       <header className="flex flex-col gap-1">
+        {!nav && (
         <Link
           href={kembali.href}
           className="caption-4 -ml-2 flex h-11 items-center gap-1 self-start rounded-lg px-2 text-text-muted hover:bg-surface-muted"
@@ -32,10 +39,12 @@ export function LayarAkun({
           <ArrowLeft size={16} aria-hidden />
           {kembali.label}
         </Link>
+        )}
         <h1 className="heading-5">{judul}</h1>
         {keterangan && <p className="body-6 text-text-muted">{keterangan}</p>}
       </header>
       {children}
+      {nav && <NavBawah />}
     </main>
   );
 }

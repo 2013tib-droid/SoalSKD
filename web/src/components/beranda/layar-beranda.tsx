@@ -9,6 +9,7 @@ import { bacaRiwayat, type EntriRiwayat } from "@/lib/riwayat";
 import { EVENT_SINKRON } from "@/lib/sinkron";
 import { useAkun } from "@/components/akun/auth";
 import { MenuAkun } from "@/components/akun/menu-akun";
+import { NavBawah, RUANG_NAV } from "@/components/nav-bawah";
 import { BarisEbook } from "@/components/beranda/kartu-ebook";
 import { LogoSoalSkd } from "@/components/logo";
 import { penawaranUntuk, tautanBeli } from "@/config/landing";
@@ -125,24 +126,10 @@ export function LayarBeranda({ paket, panduan }: { paket: PaketBeranda[]; pandua
     router.push(`/ujian/${id}`);
   };
 
-  // Ringkasan belajar dari riwayat. Skor paket mini dan paket lengkap punya skor maksimum berbeda,
-  // jadi tertinggi dipilih per persentase dan rata-rata jadi persen kalau skor maksimumnya campur.
-  const paketSelesai = new Set(riwayat.map((e) => e.paket)).size;
-  const tertinggi = riwayat.reduce<EntriRiwayat | null>(
-    (a, e) => (!a || e.total / e.totalMaks > a.total / a.totalMaks ? e : a),
-    null,
-  );
-  const maksSama = riwayat.length > 0 && riwayat.every((e) => e.totalMaks === riwayat[0].totalMaks);
-  const rataRata =
-    riwayat.length === 0
-      ? null
-      : maksSama
-        ? { angka: Math.round(riwayat.reduce((n, e) => n + e.total, 0) / riwayat.length), maks: riwayat[0].totalMaks }
-        : { angka: Math.round((riwayat.reduce((n, e) => n + e.total / e.totalMaks, 0) / riwayat.length) * 100), maks: null };
   const totalSoal = paket.reduce((n, p) => n + p.jumlahSoal, 0);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-8 px-4 pt-4 pb-10">
+    <main className={`mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-8 px-4 pt-4 ${RUANG_NAV}`}>
       <header className="flex items-center justify-between gap-2">
         <LogoSoalSkd besar />
         <MenuAkun />
@@ -211,61 +198,6 @@ export function LayarBeranda({ paket, panduan }: { paket: PaketBeranda[]; pandua
           </Link>
         </section>
       )}
-
-      <section aria-labelledby="judul-perkembangan" className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 id="judul-perkembangan" className="title-3">
-            Perkembangan belajar
-          </h2>
-          {riwayat.length > 0 && (
-            <a href="#riwayat" className="caption-4 -mr-2 flex h-11 items-center rounded-lg px-2 text-text-muted hover:text-text">
-              Riwayat skor
-            </a>
-          )}
-        </div>
-        <dl className="grid grid-cols-3 gap-3">
-          {[
-            {
-              label: "Paket selesai",
-              isi: (
-                <>
-                  {paketSelesai}
-                  <span className="text-text-muted">/{paket.length}</span>
-                </>
-              ),
-            },
-            {
-              label: "Skor tertinggi",
-              isi: tertinggi && (
-                <>
-                  {tertinggi.total}
-                  <span className="text-text-muted">/{tertinggi.totalMaks}</span>
-                </>
-              ),
-            },
-            {
-              label: "Rata-rata skor",
-              isi: rataRata && (
-                <>
-                  {rataRata.angka}
-                  <span className="text-text-muted">{rataRata.maks === null ? "%" : `/${rataRata.maks}`}</span>
-                </>
-              ),
-            },
-          ].map((x) => (
-            <div key={x.label} className="flex flex-col-reverse gap-1 rounded-xl border border-border bg-surface p-3">
-              <dt className="caption-4 text-text-muted">{x.label}</dt>
-              <dd className="title-2 font-bold tabular-nums">
-                {!dimuat ? (
-                  <span className="block h-6 w-10 animate-pulse rounded bg-surface-muted" aria-hidden />
-                ) : (
-                  (x.isi ?? <span aria-label="Belum ada">—</span>)
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
 
       <section aria-labelledby="judul-paket" className="flex flex-col gap-3">
         <h2 id="judul-paket" className="title-3">
@@ -558,38 +490,6 @@ export function LayarBeranda({ paket, panduan }: { paket: PaketBeranda[]; pandua
         </section>
       )}
 
-      {dimuat && riwayat.length > 0 && (
-        <section id="riwayat" aria-labelledby="judul-riwayat" className="flex scroll-mt-4 flex-col gap-3">
-          <h2 id="judul-riwayat" className="title-3">
-            Riwayat skor
-          </h2>
-          <ol className="divide-y divide-border rounded-xl border border-border bg-surface">
-            {riwayat.slice(0, 10).map((e) => (
-              <li key={`${e.paket}-${e.percobaan}`}>
-                <Link
-                  href={`/ujian/${e.paket}/hasil`}
-                  className="flex min-h-14 items-center justify-between gap-4 px-4 py-3 hover:bg-surface-muted"
-                >
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="title-4 truncate">{e.judul}</span>
-                    <span className="caption-4 text-text-muted" title={tanggalLengkap(e.dicatatPada)}>
-                      {waktuRelatif(e.dicatatPada, sekarang)} · {e.perSubtes.map((x) => `${x.subtes} ${x.skor}`).join(" · ")}
-                    </span>
-                  </span>
-                  <span className="mono-number shrink-0 text-right">
-                    {e.total}
-                    <span className="text-text-muted">/{e.totalMaks}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-          <p className="caption-4 text-text-muted">
-            {akun.status === "masuk" ? "Riwayat tersimpan di akunmu." : "Riwayat tersimpan di perangkat ini."}
-          </p>
-        </section>
-      )}
-
       {panduan}
 
       <p className="caption-4 -mt-4 flex items-start gap-2 text-text-muted">
@@ -606,6 +506,7 @@ export function LayarBeranda({ paket, panduan }: { paket: PaketBeranda[]; pandua
           Syarat
         </Link>
       </footer>
+      <NavBawah />
     </main>
   );
 }

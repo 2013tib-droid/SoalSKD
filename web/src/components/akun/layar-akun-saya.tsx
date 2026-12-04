@@ -1,21 +1,16 @@
 "use client";
 
-import { Play, ShoppingBag, SignOut } from "@phosphor-icons/react";
+import { CaretRight, DeviceMobile, FileText, Headset, SealCheck, ShieldCheck, ShoppingBag, SignOut, User } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { dibatalkan, pesanGalat, useAkun, type Pembelian } from "./auth";
 import { DaftarPerangkat } from "./perangkat-akun";
 import { KartuPembelian } from "./status-pembelian";
-import { Kartu, Kerangka, LayarAkun, Pemisah, Pesan, tautanTeks, TombolGoogle, tombolSekunder, tombolUtama } from "./ui";
-import { tombolSekunder as tombolSekunderRingkas } from "@/components/tombol";
-import { KartuEbook } from "@/components/beranda/kartu-ebook";
-import { bacaRekaman } from "@/components/ujian/use-ujian";
+import { Kartu, Kerangka, LayarAkun, Pemisah, Pesan, tautanTeks, TombolGoogle, tombolSekunder } from "./ui";
 import { EMAIL_KONTAK, WA_KONTAK } from "@/config/legal";
 
-export type PaketRingkas = { id: string; judul: string; gratis: boolean };
-
-const JUDUL = "Akun & pembelian";
+const JUDUL = "Akun saya";
 
 function Bagian({ id, judul, children }: { id: string; judul: string; children: React.ReactNode }) {
   return (
@@ -28,21 +23,7 @@ function Bagian({ id, judul, children }: { id: string; judul: string; children: 
   );
 }
 
-/** Ujian yang belum dikumpulkan dan waktunya belum habis (tersimpan di perangkat ini). */
-function useLanjutkan(paket: PaketRingkas[]) {
-  const [isi, setIsi] = useState<PaketRingkas[] | null>(null);
-  useEffect(() => {
-    setIsi(
-      paket.filter((p) => {
-        const r = bacaRekaman(p.id);
-        return r !== null && !r.selesai && r.berakhirPada > Date.now();
-      }),
-    );
-  }, [paket]);
-  return isi;
-}
-
-export function LayarAkunSaya({ paket }: { paket: PaketRingkas[] }) {
+export function LayarAkunSaya() {
   const akun = useAkun({ wajib: true });
   const params = useSearchParams();
   const pesananBaru = params.get("pesanan");
@@ -50,7 +31,6 @@ export function LayarAkunSaya({ paket }: { paket: PaketRingkas[] }) {
   const [galatMuat, setGalatMuat] = useState<string | null>(null);
   const [proses, setProses] = useState(false);
   const [kabar, setKabar] = useState<string | null>(null);
-  const lanjutkan = useLanjutkan(paket);
   const { status, muatPembelian } = akun;
   const uid = akun.pengguna?.uid;
 
@@ -70,7 +50,7 @@ export function LayarAkunSaya({ paket }: { paket: PaketRingkas[] }) {
 
   if (status === "memuat" || (status === "masuk" && akun.paket === null))
     return (
-      <LayarAkun judul={JUDUL} kembali={{ href: "/try-out", label: "Try out" }}>
+      <LayarAkun judul={JUDUL} nav>
         <p className="sr-only" role="status">
           Memuat…
         </p>
@@ -81,12 +61,12 @@ export function LayarAkunSaya({ paket }: { paket: PaketRingkas[] }) {
   if (status === "keluar" || status === "mati") {
     const lanjut = `/akun${pesananBaru ? `?pesanan=${encodeURIComponent(pesananBaru)}` : ""}`;
     return (
-      <LayarAkun judul={JUDUL} kembali={{ href: "/try-out", label: "Try out" }}>
+      <LayarAkun judul={JUDUL} nav>
         <Kartu>
           <p className="body-6">
             {pesananBaru
               ? "Masuk dengan akun yang dipakai saat membeli untuk melihat status pembayaranmu."
-              : "Masuk untuk melihat paket, status pembelian, dan ebook milikmu."}
+              : "Masuk untuk melihat pembelian dan mengatur akunmu."}
           </p>
           {kabar && <Pesan jenis="galat">{kabar}</Pesan>}
           <TombolGoogle
@@ -107,22 +87,35 @@ export function LayarAkunSaya({ paket }: { paket: PaketRingkas[] }) {
             Masuk dengan email
           </Link>
         </Kartu>
-        <Bantuan />
+        <Bagian id="bantuan" judul="Bantuan pembelian">
+          <IsiBantuan />
+        </Bagian>
       </LayarAkun>
     );
   }
 
-  const milik = new Set(akun.paket ?? []);
-  const paketSaya = paket.filter((p) => p.gratis || milik.has(p.id));
   const disorot = pembelian?.find((p) => p.orderId === pesananBaru);
   const lainnya = (pembelian ?? []).filter((p) => p.orderId !== pesananBaru);
 
   return (
-    <LayarAkun
-      judul={JUDUL}
-      keterangan={<span className="break-all">{akun.pengguna?.email}</span>}
-      kembali={{ href: "/try-out", label: "Try out" }}
-    >
+    <LayarAkun judul={JUDUL} nav>
+      <section aria-label="Profil" className="flex items-center gap-4 rounded-xl border border-border bg-surface p-4">
+        <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <User size={24} />
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="title-4 break-all">{akun.pengguna?.email ?? "Akun Google"}</span>
+          {akun.pengguna?.perluVerifikasi ? (
+            <span className="caption-4 text-text-muted">Email belum diverifikasi</span>
+          ) : (
+            <span className="caption-4 flex items-center gap-1 text-success">
+              <SealCheck size={14} aria-hidden />
+              Terverifikasi
+            </span>
+          )}
+        </span>
+      </section>
+
       {pesananBaru && (
         <Bagian id="status" judul="Status pembayaran">
           {pembelian === null ? (
@@ -141,69 +134,22 @@ export function LayarAkunSaya({ paket }: { paket: PaketRingkas[] }) {
         </Bagian>
       )}
 
-      <Bagian id="paket" judul="Paket saya">
-        <ul className="flex flex-col gap-2">
-          {paketSaya.map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4">
-              <span className="flex flex-col">
-                <span className="title-4">{p.judul}</span>
-                <span className="caption-4 text-text-muted">{p.gratis ? "Gratis" : "Dibeli"}</span>
-              </span>
-              <Link href={`/ujian/${p.id}`} className={`${tombolSekunderRingkas} shrink-0`}>
-                <Play size={16} weight="fill" aria-hidden />
-                Buka
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {paketSaya.every((p) => p.gratis) && (
-          <Link href="/#harga" className={tombolSekunder}>
-            <ShoppingBag size={20} aria-hidden />
-            Lihat bundel berbayar
-          </Link>
-        )}
-      </Bagian>
-
-      <Bagian id="lanjutkan" judul="Lanjutkan try out">
-        {lanjutkan === null ? null : lanjutkan.length === 0 ? (
-          <p className="body-6 text-text-muted">Tidak ada ujian yang sedang berjalan di perangkat ini.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {lanjutkan.map((p) => (
-              <li key={p.id}>
-                <Link href={`/ujian/${p.id}`} className={tombolUtama}>
-                  <Play size={20} weight="fill" aria-hidden />
-                  Lanjutkan {p.judul}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        <Link href="/try-out" className={tombolSekunder}>
-          Ke daftar try out
-        </Link>
-      </Bagian>
-
-      {process.env.STATIK !== "1" && (
-        <Bagian id="ebook" judul="Ebook">
-          {akun.paket?.some((p) => !paket.find((x) => x.id === p)?.gratis) ? (
-            <ul className="flex flex-col gap-3">
-              <KartuEbook />
-            </ul>
-          ) : (
-            <p className="body-6 text-text-muted">Ebook PDF muncul di sini setelah bundel aktif di akunmu.</p>
-          )}
-        </Bagian>
-      )}
-
-      <Bagian id="pembelian" judul="Riwayat pembelian">
+      <Bagian id="pembelian" judul={pesananBaru ? "Pembelian lainnya" : "Pembelian saya"}>
         {galatMuat && <Pesan jenis="galat">{galatMuat}</Pesan>}
         {pembelian === null ? (
           <Kerangka tinggi="h-24" />
-        ) : lainnya.length === 0 && !disorot ? (
-          <p className="body-6 text-text-muted">Belum ada pembelian di akun ini.</p>
         ) : lainnya.length === 0 ? (
-          <p className="body-6 text-text-muted">Tidak ada pembelian lain selain pesanan di atas.</p>
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+            <p className="body-6 text-text-muted">
+              {disorot ? "Tidak ada pembelian lain selain pesanan di atas." : "Belum ada pembelian di akun ini."}
+            </p>
+            {!disorot && (
+              <Link href="/try-out" className={tombolSekunder}>
+                <ShoppingBag size={20} aria-hidden />
+                Lihat paket try out
+              </Link>
+            )}
+          </div>
         ) : (
           <ul className="flex flex-col gap-3">
             {lainnya.map((p) => (
@@ -213,23 +159,57 @@ export function LayarAkunSaya({ paket }: { paket: PaketRingkas[] }) {
         )}
       </Bagian>
 
-      {akun.perangkat.daftar.length > 0 && (
-        <Bagian id="perangkat" judul="Perangkat">
-          <DaftarPerangkat daftar={akun.perangkat.daftar} aksi="Keluarkan" onAksi={akun.keluarkanPerangkat} />
-        </Bagian>
-      )}
+      <Bagian id="pengaturan" judul="Pengaturan">
+        <div className="flex flex-col divide-y divide-border rounded-xl border border-border bg-surface">
+          {akun.perangkat.daftar.length > 0 && (
+            <details id="perangkat" className="group scroll-mt-6">
+              <summary className={barisPengaturan}>
+                <DeviceMobile size={20} aria-hidden />
+                <span className="flex-1">Perangkat terhubung</span>
+                <CaretRight size={16} className="text-text-muted transition-transform group-open:rotate-90" aria-hidden />
+              </summary>
+              <div className="px-4 pb-4">
+                <DaftarPerangkat daftar={akun.perangkat.daftar} aksi="Keluarkan" onAksi={akun.keluarkanPerangkat} />
+              </div>
+            </details>
+          )}
+          <details id="bantuan" className="group scroll-mt-6">
+            <summary className={barisPengaturan}>
+              <Headset size={20} aria-hidden />
+              <span className="flex-1">Bantuan &amp; dukungan</span>
+              <CaretRight size={16} className="text-text-muted transition-transform group-open:rotate-90" aria-hidden />
+            </summary>
+            <div className="flex flex-col gap-3 px-4 pb-4">
+              <IsiBantuan />
+            </div>
+          </details>
+          <Link href="/privasi" className={barisPengaturan}>
+            <ShieldCheck size={20} aria-hidden />
+            <span className="flex-1">Kebijakan privasi</span>
+            <CaretRight size={16} className="text-text-muted" aria-hidden />
+          </Link>
+          <Link href="/syarat" className={barisPengaturan}>
+            <FileText size={20} aria-hidden />
+            <span className="flex-1">Syarat &amp; ketentuan</span>
+            <CaretRight size={16} className="text-text-muted" aria-hidden />
+          </Link>
+        </div>
+      </Bagian>
 
-      <Bantuan />
-
-      <div className="flex justify-center pt-2">
-        <button type="button" onClick={() => void akun.keluar()} className={`${tombolSekunderRingkas} min-w-40`}>
-          <SignOut size={20} aria-hidden />
-          Keluar
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={() => void akun.keluar()}
+        className={`${tombolSekunder} text-danger hover:bg-danger/5`}
+      >
+        <SignOut size={20} aria-hidden />
+        Keluar dari akun
+      </button>
     </LayarAkun>
   );
 }
+
+const barisPengaturan =
+  "body-6 flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 text-text hover:bg-surface-muted [&::-webkit-details-marker]:hidden";
 
 const TANYA: { t: string; j: React.ReactNode }[] = [
   {
@@ -262,9 +242,10 @@ const TANYA: { t: string; j: React.ReactNode }[] = [
   },
 ];
 
-function Bantuan() {
+/** Tanya-jawab pembelian + kontak. Dipakai di bawah form masuk dan di "Bantuan & dukungan". */
+function IsiBantuan() {
   return (
-    <Bagian id="bantuan" judul="Bantuan pembelian">
+    <>
       <div className="flex flex-col divide-y divide-border rounded-xl border border-border bg-surface">
         {TANYA.map((x) => (
           <details key={x.t} className="group px-4">
@@ -289,6 +270,6 @@ function Bantuan() {
           )}
         </p>
       )}
-    </Bagian>
+    </>
   );
 }
