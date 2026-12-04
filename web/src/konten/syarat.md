@@ -29,7 +29,7 @@ SoalSKD adalah layanan latihan try out Seleksi Kompetensi Dasar (SKD) CPNS secar
 - Pesanan terikat ke akun yang menekan Bayar. Setelah server kami memastikan pembayaran lunas ke Mayar, paket aktif otomatis di akun itu. Kamu tidak perlu memasukkan kode.
 - Status setiap pesanan ada di halaman [Akun](/akun). Tagihan yang tidak dibayar sampai batas waktunya kedaluwarsa dan tidak ditagih lagi.
 - Paket yang sudah aktif tetap ada di akunmu selama akunmu dan layanan SoalSKD berjalan.
-- Kode hadiah atau kompensasi dari kami ditukar di halaman [Tukar kode](/aktivasi). Satu kode hanya bisa ditukar sekali, untuk satu akun.
+- Kalau kami memberi kode hadiah atau kompensasi, kode itu kami kirim bersama tautan penukarannya. Satu kode hanya bisa ditukar sekali, untuk satu akun.
 
 Kalau sudah membayar tapi paket belum aktif:
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Key, Receipt, SignOut, UserCircle } from "@phosphor-icons/react";
+import { Receipt, SignOut, UserCircle } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -11,7 +11,7 @@ const itemMenu =
   "title-4 flex h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-text hover:bg-surface-muted disabled:opacity-60";
 
 /**
- * Tombol "Masuk" (belum login) atau ikon akun dengan menu: email, Akun & pembelian, Tukar kode, Keluar.
+ * Tombol "Masuk" (belum login) atau ikon akun dengan menu: email, Akun & pembelian, Keluar.
  * Login mati: tidak tampil di server tanpa env Firebase; di build statis tampil sebagai pratinjau.
  */
 export function MenuAkun() {
@@ -74,10 +74,6 @@ export function MenuAkun() {
           <Link href="/akun" onClick={() => setBuka(false)} className={itemMenu}>
             <Receipt size={20} aria-hidden />
             Akun &amp; pembelian
-          </Link>
-          <Link href="/aktivasi" onClick={() => setBuka(false)} className={itemMenu}>
-            <Key size={20} aria-hidden />
-            Tukar kode
           </Link>
           <button
             type="button"
