@@ -101,6 +101,10 @@ export function KartuPembelian({
   const status: StatusPembelian | "diverifikasi" = memeriksa ? "diverifikasi" : p.status;
   const bisaCek = p.status === "menunggu" || p.status === "membuat";
   const produk = PRODUK[p.produk];
+  // Bundel sudah aktif dari pesanan lain: pesanan menunggu/kedaluwarsa ini tidak perlu dibayar lagi.
+  const sudahPunya =
+    p.status !== "aktif" && !!produk && produk.paket.every((id) => (akun.paket ?? []).includes(id));
+  const menungguBayar = p.status === "menunggu" && !sudahPunya;
 
   return (
     <li className={`flex flex-col gap-3 rounded-xl border bg-surface p-4 ${sorot ? "border-primary" : "border-border"}`}>
@@ -126,10 +130,13 @@ export function KartuPembelian({
           tetap aktif di akun ini karena pesanannya dibuat dari akun ini.
         </Pesan>
       )}
-      {p.status === "menunggu" && p.perluTinjau && (
+      {sudahPunya && (p.status === "menunggu" || p.status === "kedaluwarsa") && (
+        <Pesan jenis="info">Bundel ini sudah aktif di akunmu dari pesanan lain. Pesanan ini tidak perlu dibayar.</Pesan>
+      )}
+      {menungguBayar && p.perluTinjau && (
         <Pesan jenis="info">Status dari Mayar belum bisa dipastikan otomatis. Kami memeriksanya manual; jangan membayar ulang.</Pesan>
       )}
-      {p.status === "kedaluwarsa" && (
+      {p.status === "kedaluwarsa" && !sudahPunya && (
         <Pesan jenis="info">Batas waktu bayar sudah lewat dan tagihan ini tidak ditagih lagi. Buat pembayaran baru kalau masih ingin membeli.</Pesan>
       )}
       {p.status === "gagal" && (
@@ -142,13 +149,13 @@ export function KartuPembelian({
       {kabar && <Pesan jenis={kabar.jenis}>{kabar.teks}</Pesan>}
 
       <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2">
-        {p.status === "menunggu" && p.link && (
+        {menungguBayar && p.link && (
           <a href={p.link} rel="noopener" className={tombolUtama}>
             <ArrowSquareOut size={20} aria-hidden />
             Lanjutkan pembayaran
           </a>
         )}
-        {bisaCek && (
+        {bisaCek && !sudahPunya && (
           <button type="button" onClick={cek} disabled={memeriksa || jeda} aria-busy={memeriksa} className={tombolSekunder}>
             <ArrowClockwise size={20} aria-hidden />
             {memeriksa ? "Memeriksa…" : "Cek Status Pembayaran"}
@@ -159,7 +166,7 @@ export function KartuPembelian({
             Mulai try out
           </Link>
         )}
-        {p.status === "kedaluwarsa" && (
+        {p.status === "kedaluwarsa" && !sudahPunya && (
           <Link href={`/beli?produk=${p.produk}`} className={tombolSekunder}>
             Buat pembayaran baru
           </Link>
