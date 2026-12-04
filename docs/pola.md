@@ -71,7 +71,7 @@ Format: `path` · fungsi · catatan pakai (props penting, varian)
 - Checkout: `/beli?produk=` → belum login: ringkasan + Google diutamakan + "Masuk dengan email"; email belum terverifikasi: kartu verifikasi; sudah punya: "sudah aktif"; siap: `LangkahBayar` + tombol "Bayar Rp…" (ulang otomatis bila server menjawab `aborted`)
 - `/akun` · urutan: Status pembayaran (`?pesanan=`) → Paket saya → Lanjutkan try out (sesi lokal belum selesai) → Ebook → Riwayat pembelian → Bantuan pembelian (`<details>`) → Keluar
 - `functions/src/pembayaran.ts` · keputusan bayar murni: `nilaiTransaksi` (lunas hanya bila status "paid" + id/nominal/produk/orderId cocok), `statusBerikut` (monoton: aktif/dicabut/gagal tidak berubah otomatis)
-- `functions/scripts/admin.mjs` · alat admin pemilik: `kode`, `cari`, `cabut-pesanan`, `cabut-kode` (tanpa endpoint publik)
+- `functions/scripts/admin.mjs` · alat admin pemilik: `kode`, `cari`, `cabut-pesanan`, `cabut-kode`, `kedaluwarsakan` (tanpa endpoint publik)
 - `web/scripts/cek-bocor.mjs` · gagal bila id/teks/pembahasan/SVG paket berbayar ada di `out/` atau `.next/static`
 - `web/src/components/logo.tsx` `LogoSoalSkd` · monogram SKD pemilik (`web/src/aset/logo-skd.png`) di ubin putih (tetap putih di mode gelap) + nama · dipakai landing dan /masuk
 - `web/src/components/akun/perangkat-akun.tsx` `DaftarPerangkat` · daftar perangkat akun (ikon, nama, "Perangkat ini"/terakhir aktif) + tombol per perangkat lain · dipakai pilihan "akun penuh" di /masuk dan bagian Perangkat di /akun
