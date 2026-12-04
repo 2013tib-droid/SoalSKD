@@ -11,7 +11,7 @@ const itemMenu =
   "title-4 flex h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-text hover:bg-surface-muted disabled:opacity-60";
 
 /**
- * Tombol "Masuk" (belum login) atau ikon akun dengan menu: email, Akun & pembelian, Keluar.
+ * Tombol "Masuk" (belum login) atau ikon akun dengan menu: email, Akun saya, Keluar.
  * Login mati: tidak tampil di server tanpa env Firebase; di build statis tampil sebagai pratinjau.
  */
 export function MenuAkun() {
@@ -73,7 +73,7 @@ export function MenuAkun() {
           <p className="caption-4 truncate px-3 py-2 text-text-muted">{akun.pengguna?.email ?? "Akun Google"}</p>
           <Link href="/akun" onClick={() => setBuka(false)} className={itemMenu}>
             <Receipt size={20} aria-hidden />
-            Akun &amp; pembelian
+            Akun saya
           </Link>
           <button
             type="button"
