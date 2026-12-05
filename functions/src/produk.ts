@@ -42,6 +42,31 @@ export function punyaEdisi(milik: unknown, edisi: IdEdisi): boolean {
   return Array.isArray(milik) && milik.some((p) => typeof p === 'string' && paket.includes(p));
 }
 
+/**
+ * PDF per paket: tambahan di samping ebook edisi, bukan pengganti. Satu file per
+ * paket berbayar di Storage privat `ebook/paket/<id>.pdf` (`tools/unggah-ebook.sh
+ * <bucket> paket`). Diturunkan dari PRODUK, jadi paket baru di bundel otomatis ikut;
+ * paket gratis (p01) tidak termasuk.
+ */
+export const PDF_PAKET: Readonly<Record<string, { judul: string; path: string; namaFile: string; produk: IdProduk }>> =
+  Object.fromEntries(
+    (Object.keys(PRODUK) as IdProduk[]).flatMap((produk) =>
+      PRODUK[produk].paket.map((id) => {
+        const nomor = id.slice(1);
+        return [id, { judul: `Paket ${nomor}`, path: `ebook/paket/${id}.pdf`, namaFile: `SoalSKD-Paket-${nomor}.pdf`, produk }];
+      }),
+    ),
+  );
+
+export function isPaketPdf(v: unknown): v is string {
+  return typeof v === 'string' && Object.prototype.hasOwnProperty.call(PDF_PAKET, v);
+}
+
+/** Boleh mengunduh PDF paket ini? Hanya kalau paket itu sendiri dimiliki (lebih ketat dari edisi). */
+export function punyaPaket(milik: unknown, paket: string): boolean {
+  return isPaketPdf(paket) && Array.isArray(milik) && milik.includes(paket);
+}
+
 /** Paket yang dibuka sekumpulan produk (urut, tanpa duplikat). */
 export function paketDariProduk(produk: readonly string[]): string[] {
   const hasil: string[] = [];
