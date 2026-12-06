@@ -46,6 +46,12 @@ function subtesTerlemah(hasil: HasilUjian) {
   return [...hasil.perSubtes].sort((a, b) => persen(a) - persen(b))[0];
 }
 
+/** Subtes yang perlu dilatih: terlemah dan masih punya soal salah/kosong (sama dengan syarat saran di Ringkasan). */
+function subtesPerluDilatih(hasil: HasilUjian): string | null {
+  const t = subtesTerlemah(hasil);
+  return t && hasil.items.some((it) => it.kategori === t.subtes && it.status !== "benar") ? t.subtes : null;
+}
+
 export function LayarHasil({
   paket,
   dataStatik,
@@ -247,7 +253,7 @@ export function LayarHasil({
           />
 
           {isiBundel.length > 0 && !keadaan.hasil.paketLengkap && (
-            <TawaranBundel isi={isiBundel} subtesLemah={subtesTerlemah(keadaan.hasil)?.subtes ?? null} />
+            <TawaranBundel isi={isiBundel} subtesLemah={subtesPerluDilatih(keadaan.hasil)} />
           )}
 
           <section aria-labelledby="judul-pembahasan" className="flex scroll-mt-4 flex-col gap-4">

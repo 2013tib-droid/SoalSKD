@@ -15,7 +15,14 @@ export type IsiBundel = { produk: IdProduk; jumlahSoal: number; perSubtes: Recor
  * Bundel yang sudah dimiliki akun yang login disembunyikan; semua dimiliki = section hilang.
  * SDK Firebase tidak dipaksa dimuat (sama seperti `TombolBundel` di landing).
  */
-export function TawaranBundel({ isi, subtesLemah }: { isi: IsiBundel[]; subtesLemah: string | null }) {
+export function TawaranBundel({
+  isi,
+  subtesLemah,
+}: {
+  isi: IsiBundel[];
+  /** Subtes berpersentase terendah yang masih punya soal salah/kosong; null = kalimat subtes tidak tampil. */
+  subtesLemah: string | null;
+}) {
   const akun = useAkun();
   const milik = (produk: IdProduk) =>
     akun.status === "masuk" && akun.paket !== null && PRODUK[produk].paket.every((p) => akun.paket!.includes(p));
@@ -54,7 +61,7 @@ export function TawaranBundel({ isi, subtesLemah }: { isi: IsiBundel[]; subtesLe
                 {soalLemah > 0 && (
                   <>
                     , termasuk <span className="mono-number">{soalLemah}</span> soal{" "}
-                    <strong className="font-semibold text-text">{subtesLemah}</strong> untuk melatih subtes terlemahmu
+                    <strong className="font-semibold text-text">{subtesLemah}</strong>, subtes yang paling perlu kamu latih
                   </>
                 )}
                 .
