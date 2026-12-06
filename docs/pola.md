@@ -20,6 +20,7 @@ Format: `path` · fungsi · catatan pakai (props penting, varian)
 - `web/src/components/gambar-soal.tsx` · `GambarSoal` gambar TIU figural (SVG bank sebagai data URI, ikut gerbang paket) di bawah teks soal, di layar ujian dan pembahasan · SVG dibuat `tools/buat_figural.py`
 - `web/src/components/teks-md.tsx` · render Markdown GFM soal/pembahasan (tanpa HTML, italic jadi medium, satu baris baru = `<br>` seperti ebook) · `inline` untuk di dalam tombol
 - `web/src/components/hasil/kartu-skor.tsx` · kartu KPI skor (nilai/maks, bar, status ambang ikon + teks) · `utama` untuk kartu total selebar grid
+- `web/src/components/hasil/tawaran-bundel.tsx` · `TawaranBundel`: kartu bundel di hasil paket gratis (setelah Ringkasan), jumlah soal + soal subtes yang paling perlu dilatih (hanya kalau ada salah/kosong) dari `bank/katalog.json` (dihitung di `page.tsx`), tombol beli `tautanBeli`/nonaktif, bundel milik akun disembunyikan tanpa memaksa SDK Firebase
 - `web/src/components/hasil/item-pembahasan.tsx` · `<details>` per soal: ringkas (status, subtopik, poin, ragu) lalu tiap opsi + alasannya (`pembahasan.opsi`), bobot TKP, inti, konsep, tips, rujukan
 - `web/src/components/ujian/kartu-soal.tsx` · teks soal + pilihan A–E (radiogroup) · `terpilih`, `onPilih`, `terkunci`
 - `web/src/components/ujian/grid-nomor.tsx` · grid nomor per subtes + legenda jumlah · status belum / dijawab / ragu (ragu juga diberi titik)
