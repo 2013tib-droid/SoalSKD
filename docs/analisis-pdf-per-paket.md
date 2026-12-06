@@ -1,7 +1,8 @@
 # Analisis: PDF per paket (dev dulu, baru produksi)
 
 Dibuat 2026-12-05. Status 2026-12-06: **kode selesai** dengan saran bagian 6 (tambahan, `soalskd-dev`, p01 belum).
-Tinggal langkah pemilik di bagian 5 (nomor 2–6).
+**Pemilik menolak backend dev terpisah** (2026-12-06): dev tetap GitHub Pages `/development/main/`.
+Pilihan A di bagian 3 dan langkah 2 di bagian 5 tidak dipakai; urutan ke produksi ada di `docs/langkah-berikutnya.md`.
 
 ## 1. Maksud fitur
 

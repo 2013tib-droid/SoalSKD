@@ -221,26 +221,6 @@ Kenapa App Hosting, bukan Vercel: lihat bagian "Perbandingan hosting" di bawah.
 **Jangan rollout ke produksi sebelum yakin**: gabungkan ke `produksi` hanya
 setelah dicoba di alamat App Hosting.
 
-### 8b. Situs dev dengan login (`soalskd-dev`, sekali saja)
-
-Untuk mencoba fitur yang butuh login (misalnya unduh PDF) sebelum masuk ke `produksi`.
-GitHub Pages tidak bisa, karena login mati di sana.
-
-1. Console → **App Hosting → Create backend**: region **asia-southeast1**, repo
-   `2013tib-droid/SoalSKD`, **App root directory `web`**, **Live branch = branch utama**
-   (`claude/skd-stan-resource-analysis-c10e5n`), automatic rollouts **on**, nama **`soalskd-dev`**.
-2. Backend `soalskd-dev` → **Settings → Environment** → nama environment: **`dev`**. Dengan itu
-   `web/apphosting.dev.yaml` dipakai: situs tidak diindeks Google dan tombol beli tampil
-   "Pembelian segera dibuka" (tidak ada transaksi sungguhan dari situs uji). Lalu rollout ulang.
-3. **Authentication → Settings → Authorized domains**: tambahkan
-   `soalskd-dev--soalskd-id.asia-southeast1.hosted.app`. Tanpa ini login Google gagal.
-4. Service account App Hosting butuh **Storage Object Viewer** seperti langkah 8 nomor 7
-   (biasanya sama dengan `soalskd-web`, jadi sudah ada).
-
-Situs dev memakai akun, data, Storage, dan functions yang **sama** dengan produksi. Masuk dengan akun
-yang sudah punya paket untuk mengecek. Perubahan backend harus **menambah**, tidak mengubah perilaku lama.
-Alurnya: merge ke branch utama → cek di `soalskd-dev` (HP) → oke → merge ke `produksi`.
-
 ## 9. Mayar
 
 Checkout dibuat per pesanan lewat API (Payment Link, satu per pesanan), jadi **tidak perlu** membuat
