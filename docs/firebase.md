@@ -340,8 +340,8 @@ sh tools/unggah-ebook.sh soalskd-id.firebasestorage.app paket p03     # satu pak
 sh tools/unggah-ebook.sh --cuma-buat paket semua                      # buat saja, di ebook/dist/paket/
 ```
 
-Workflow "Unggah ke Storage" di `SoalSKD-bank` belum membuat PDF per paket; sampai diperbarui,
-pakai skrip di atas. Setiap kali soal berubah, buat ulang PDF edisi **dan** PDF paketnya.
+Workflow "Unggah ke Storage" di `SoalSKD-bank` membuatnya juga (pilihan `paket` = PDF per paket saja;
+`semua` dan `ebook` ikut membuatnya). Satu PDF paket ±150 halaman, ±1,5 MB. Setiap kali soal berubah, buat ulang PDF edisi **dan** PDF paketnya.
 
 **Jangan** klik "Create new access token" atau membagikan tautan dari Console:
 tautan semacam itu berlaku selamanya dan bisa disebar.
