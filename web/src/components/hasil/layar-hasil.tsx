@@ -17,6 +17,7 @@ import { paketTerbuka } from "@/config/akses";
 import { useAkun } from "@/components/akun/auth";
 import { ItemPembahasan } from "./item-pembahasan";
 import { KartuSkor } from "./kartu-skor";
+import { TawaranBundel, type IsiBundel } from "./tawaran-bundel";
 import { tombolSekunder, tombolUtama } from "@/components/tombol";
 
 const FILTER = [
@@ -39,7 +40,28 @@ type Keadaan =
 /** Hanya diisi di build statis (GitHub Pages dev): soal lengkap ikut terkirim dan skor dihitung di browser. */
 export type DataStatik = { soal: SoalPembahasan[]; judul: string; format: FormatSkd };
 
-export function LayarHasil({ paket, dataStatik }: { paket: string; dataStatik?: DataStatik }) {
+/** Subtes dengan persentase skor terendah (saran tempat mulai belajar), atau undefined. */
+const persen = (p: { skor: number; maks: number }) => (p.maks > 0 ? p.skor / p.maks : 0);
+function subtesTerlemah(hasil: HasilUjian) {
+  return [...hasil.perSubtes].sort((a, b) => persen(a) - persen(b))[0];
+}
+
+/** Subtes yang perlu dilatih: terlemah dan masih punya soal salah/kosong (sama dengan syarat saran di Ringkasan). */
+function subtesPerluDilatih(hasil: HasilUjian): string | null {
+  const t = subtesTerlemah(hasil);
+  return t && hasil.items.some((it) => it.kategori === t.subtes && it.status !== "benar") ? t.subtes : null;
+}
+
+export function LayarHasil({
+  paket,
+  dataStatik,
+  isiBundel = [],
+}: {
+  paket: string;
+  dataStatik?: DataStatik;
+  /** Hanya untuk paket gratis: bundel yang ditawarkan setelah ringkasan. */
+  isiBundel?: IsiBundel[];
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -230,6 +252,10 @@ export function LayarHasil({ paket, dataStatik }: { paket: string; dataStatik?: 
             onPelajari={(sub, st) => setParams({ subtes: sub, filter: st }, true)}
           />
 
+          {isiBundel.length > 0 && !keadaan.hasil.paketLengkap && (
+            <TawaranBundel isi={isiBundel} subtesLemah={subtesPerluDilatih(keadaan.hasil)} />
+          )}
+
           <section aria-labelledby="judul-pembahasan" className="flex scroll-mt-4 flex-col gap-4">
             <div className="flex flex-col gap-3">
               <h2 id="judul-pembahasan" className="title-3">
@@ -330,8 +356,7 @@ function Ringkasan({
     { label: "Kosong", nilai: hitung("kosong") },
     { label: "Ragu", nilai: hasil.items.filter((it) => rekaman.ragu[it.id]).length },
   ];
-  const persen = (p: { skor: number; maks: number }) => (p.maks > 0 ? p.skor / p.maks : 0);
-  const terlemah = [...hasil.perSubtes].sort((a, b) => persen(a) - persen(b))[0];
+  const terlemah = subtesTerlemah(hasil);
   // Filter hanya bisa satu status: arahkan ke yang salah dulu, kalau tidak ada ke yang kosong.
   const diSubtes = (st: ItemHasil["status"]) =>
     terlemah ? hasil.items.filter((it) => it.kategori === terlemah.subtes && it.status === st).length : 0;
