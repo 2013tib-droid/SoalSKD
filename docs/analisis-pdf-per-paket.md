@@ -1,6 +1,7 @@
 # Analisis: PDF per paket (dev dulu, baru produksi)
 
-Dibuat 2026-12-05. Status: **usulan, belum dikerjakan**. Butuh 3 jawaban pemilik (bagian 6).
+Dibuat 2026-12-05. Status 2026-12-06: **kode selesai** dengan saran bagian 6 (tambahan, `soalskd-dev`, p01 belum).
+Tinggal langkah pemilik di bagian 5 (nomor 2–6).
 
 ## 1. Maksud fitur
 

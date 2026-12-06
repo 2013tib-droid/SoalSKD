@@ -167,6 +167,7 @@ const paketAkun = async (uid) => (await db.doc(`users/${uid}`).get()).data()?.pa
 const jeda = (ms) => new Promise((r) => setTimeout(r, ms));
 const HP = 'perangkat-uji-0001-abcdef';
 const unduh = (token, edisi, perangkat = HP) => panggil('unduhEbook', token, edisi === undefined ? { perangkat } : { edisi, perangkat });
+const unduhPaket = (token, paket, perangkat = HP) => panggil('unduhPdfPaket', token, { paket, perangkat });
 const daftarHP = (token, id, ganti) => panggil('daftarPerangkat', token, { id, nama: 'HP uji', ...(ganti ? { ganti } : {}) });
 
 // Storage REST sebagai client (rules berlaku).
@@ -592,6 +593,29 @@ const satuPaket = await daftar('satu@contoh.test', true);
 await db.doc(`users/${satuPaket.uid}`).set({ paket: ['p03'] });
 await daftarHP(satuPaket.token, HP);
 cek('cukup satu paket bundel (p03) → boleh', typeof (await unduh(satuPaket.token)).hasil?.url === 'string');
+
+console.log('Unduh PDF per paket');
+{
+  cek('tanpa login → UNAUTHENTICATED', (await unduhPaket(null, 'p02')).galat === 'UNAUTHENTICATED');
+  cek('paket tidak dikenal → INVALID_ARGUMENT', (await unduhPaket(andi.token, 'p99')).galat === 'INVALID_ARGUMENT');
+  cek('p01 → INVALID_ARGUMENT', (await unduhPaket(gratisan.token, 'p01')).galat === 'INVALID_ARGUMENT');
+  cek('paket bukan teks → INVALID_ARGUMENT', (await unduhPaket(andi.token, 2)).galat === 'INVALID_ARGUMENT');
+  const tolak = await unduhPaket(b1Saja.token, 'p05');
+  cek('Bundel 1 minta p05 → PERMISSION_DENIED', tolak.galat === 'PERMISSION_DENIED' && /Bundel 2/.test(tolak.pesan), tolak);
+  cek('punya p03 saja minta p02 → PERMISSION_DENIED', (await unduhPaket(satuPaket.token, 'p02')).galat === 'PERMISSION_DENIED');
+  cek('perangkat lain → PERMISSION_DENIED', (await unduhPaket(andi.token, 'p02', 'perangkat-lain-0000000000')).galat === 'PERMISSION_DENIED');
+  cek('file belum diunggah → NOT_FOUND', (await unduhPaket(andi.token, 'p02')).galat === 'NOT_FOUND');
+  await getStorage().bucket().file('ebook/paket/p03.pdf').save(Buffer.from('%PDF-1.4 p03'), { contentType: 'application/pdf' });
+  const p3 = await unduhPaket(satuPaket.token, 'p03');
+  const u = p3.hasil?.url ? new URL(p3.hasil.url) : null;
+  cek('pemilik p03 → signed URL p03', u !== null && u.pathname.endsWith(`/${BUCKET}/ebook/paket/p03.pdf`), p3);
+  cek('nama file SoalSKD-Paket-03.pdf, 10 menit', p3.hasil?.namaFile === 'SoalSKD-Paket-03.pdf'
+    && u?.searchParams.get('response-content-disposition') === 'attachment; filename="SoalSKD-Paket-03.pdf"'
+    && u?.searchParams.get('X-Goog-Expires') === '600');
+  cek('ebook edisi tetap jalan seperti sebelumnya', (await unduh(satuPaket.token)).hasil?.namaFile === 'SoalSKD-Edisi-1.pdf');
+  cek('client tidak bisa membaca PDF paket langsung', (await stGet(satuPaket.token, 'ebook/paket/p03.pdf')) === 403);
+  cek('tidak bisa mendaftar ebook/paket/', (await stList(satuPaket.token, 'ebook/paket/')) === 403);
+}
 
 console.log('Batas perangkat');
 {

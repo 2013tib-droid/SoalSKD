@@ -16,6 +16,17 @@
 
 Status per 2026-11-25. Baca ini dulu di sesi baru.
 
+## PDF per paket + situs dev (2026-12-06): butuh tindakan pemilik
+
+Kode selesai (`docs/analisis-pdf-per-paket.md`), belum ada di produksi. Urutan:
+
+1. Buat backend dev `soalskd-dev` (`docs/firebase.md` langkah 8b), sekali saja.
+2. Unggah PDF per paket: `sh tools/unggah-ebook.sh soalskd-id.firebasestorage.app paket semua`
+   (setelah bank kisi-kisi 2026 di-merge, supaya isinya versi baru).
+3. **Deploy backend** target `functions` (menambah `unduhPdfPaket`; `unduhEbook` tidak berubah).
+4. Merge branch kerja ke branch utama → cek di `soalskd-dev` dari HP: /try-out → Paket saya → Paket 02.
+5. Oke → merge ke `produksi`.
+
 ## Checkout Payment Link (2026-12-03): butuh tindakan pemilik
 
 Halaman bayar diganti dari Single Payment Request ke Payment Link per pesanan supaya nama pribadi

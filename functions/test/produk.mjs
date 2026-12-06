@@ -4,7 +4,7 @@
 import { createRequire } from 'node:module';
 
 const require = createRequire(new URL('../package.json', import.meta.url));
-const { punyaEdisi, isEdisi, paketDariProduk, PRODUK, EBOOK } = require('./lib/produk.js');
+const { punyaEdisi, isEdisi, paketDariProduk, PRODUK, EBOOK, PDF_PAKET, isPaketPdf, punyaPaket } = require('./lib/produk.js');
 const { nilaiTransaksi, nilaiTransaksiTautan, nilaiPermintaanBayar, statusBerikut, refDariWebhook, statusWebhook, idAman, samarkanEmail } = require('./lib/pembayaran.js');
 
 let lulus = 0;
@@ -31,6 +31,15 @@ cek('data rusak ditolak', !punyaEdisi('p02', 'edisi-1') && !punyaEdisi(null, 'ed
 cek('nama unduhan per edisi', EBOOK['edisi-1'].namaFile === 'SoalSKD-Edisi-1.pdf' && EBOOK['edisi-2'].namaFile === 'SoalSKD-Edisi-2.pdf');
 cek('path Storage per edisi', EBOOK['edisi-1'].path === 'ebook/edisi-1.pdf' && EBOOK['edisi-2'].path === 'ebook/edisi-2.pdf');
 cek('paket bundel tidak tumpang tindih', !PRODUK['bundel-3to'].paket.some((p) => PRODUK['bundel-3to-2'].paket.includes(p)));
+
+console.log('PDF per paket');
+cek('semua paket berbayar punya PDF', JSON.stringify(Object.keys(PDF_PAKET)) === '["p02","p03","p04","p05","p06","p07"]');
+cek('paket gratis/asing bukan PDF', !isPaketPdf('p01') && !isPaketPdf('p99') && !isPaketPdf('__proto__') && !isPaketPdf(2));
+cek('path dan nama file p02', PDF_PAKET.p02.path === 'ebook/paket/p02.pdf' && PDF_PAKET.p02.namaFile === 'SoalSKD-Paket-02.pdf');
+cek('produk p05 = Bundel 2', PDF_PAKET.p05.produk === 'bundel-3to-2');
+cek('hanya paket yang dimiliki', punyaPaket(['p03'], 'p03') && !punyaPaket(['p03'], 'p02') && !punyaPaket(['p02', 'p03', 'p04'], 'p05'));
+cek('p01 milik tetap ditolak', !punyaPaket(['p01'], 'p01'));
+cek('data rusak ditolak (paket)', !punyaPaket('p02', 'p02') && !punyaPaket(null, 'p02'));
 
 console.log('Produk dan harga');
 cek('harga bilangan bulat rupiah', Object.values(PRODUK).every((p) => Number.isInteger(p.harga) && p.harga > 0));

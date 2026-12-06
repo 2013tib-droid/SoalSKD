@@ -221,6 +221,26 @@ Kenapa App Hosting, bukan Vercel: lihat bagian "Perbandingan hosting" di bawah.
 **Jangan rollout ke produksi sebelum yakin**: gabungkan ke `produksi` hanya
 setelah dicoba di alamat App Hosting.
 
+### 8b. Situs dev dengan login (`soalskd-dev`, sekali saja)
+
+Untuk mencoba fitur yang butuh login (misalnya unduh PDF) sebelum masuk ke `produksi`.
+GitHub Pages tidak bisa, karena login mati di sana.
+
+1. Console → **App Hosting → Create backend**: region **asia-southeast1**, repo
+   `2013tib-droid/SoalSKD`, **App root directory `web`**, **Live branch = branch utama**
+   (`claude/skd-stan-resource-analysis-c10e5n`), automatic rollouts **on**, nama **`soalskd-dev`**.
+2. Backend `soalskd-dev` → **Settings → Environment** → nama environment: **`dev`**. Dengan itu
+   `web/apphosting.dev.yaml` dipakai: situs tidak diindeks Google dan tombol beli tampil
+   "Pembelian segera dibuka" (tidak ada transaksi sungguhan dari situs uji). Lalu rollout ulang.
+3. **Authentication → Settings → Authorized domains**: tambahkan
+   `soalskd-dev--soalskd-id.asia-southeast1.hosted.app`. Tanpa ini login Google gagal.
+4. Service account App Hosting butuh **Storage Object Viewer** seperti langkah 8 nomor 7
+   (biasanya sama dengan `soalskd-web`, jadi sudah ada).
+
+Situs dev memakai akun, data, Storage, dan functions yang **sama** dengan produksi. Masuk dengan akun
+yang sudah punya paket untuk mengecek. Perubahan backend harus **menambah**, tidak mengubah perilaku lama.
+Alurnya: merge ke branch utama → cek di `soalskd-dev` (HP) → oke → merge ke `produksi`.
+
 ## 9. Mayar
 
 Checkout dibuat per pesanan lewat API (Payment Link, satu per pesanan), jadi **tidak perlu** membuat
@@ -330,6 +350,18 @@ lalu Console → **Storage → Create folder** `ebook` → buka folder → **Upl
 → pilih PDF-nya dan beri nama persis `edisi-1.pdf` (ganti nama di komputer dulu
 kalau perlu). Edisi 2 sama, dengan `p05.json p06.json p07.json` dari `../SoalSKD-bank`,
 `--judul "Edisi 2"`, dan nama `edisi-2.pdf`.
+
+**PDF per paket** (tambahan, sejak 2026-12-06): satu file per paket berbayar di
+`gs://<bucket>/ebook/paket/<id>.pdf`, diunduh lewat function `unduhPdfPaket` (hanya pemilik paket itu).
+
+```sh
+sh tools/unggah-ebook.sh soalskd-id.firebasestorage.app paket semua   # p02–p07
+sh tools/unggah-ebook.sh soalskd-id.firebasestorage.app paket p03     # satu paket
+sh tools/unggah-ebook.sh --cuma-buat paket semua                      # buat saja, di ebook/dist/paket/
+```
+
+Workflow "Unggah ke Storage" di `SoalSKD-bank` belum membuat PDF per paket; sampai diperbarui,
+pakai skrip di atas. Setiap kali soal berubah, buat ulang PDF edisi **dan** PDF paketnya.
 
 **Jangan** klik "Create new access token" atau membagikan tautan dari Console:
 tautan semacam itu berlaku selamanya dan bisa disebar.

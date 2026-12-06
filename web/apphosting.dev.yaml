@@ -1,0 +1,13 @@
+# Situs DEV dengan login: backend App Hosting `soalskd-dev` (proyek soalskd-id), live branch =
+# branch utama. Dipakai hanya kalau nama environment backend diisi `dev` (Console → App Hosting →
+# soalskd-dev → Settings → Environment). Nilai di sini menimpa apphosting.yaml; sisanya sama.
+# Auth, Firestore, Storage, dan functions SAMA dengan produksi: perubahan backend harus menambah,
+# tidak mengubah perilaku lama. Langkah: docs/firebase.md bagian "Situs dev".
+runConfig:
+  maxInstances: 1
+
+env:
+  # noindex + robots.txt menutup semua, dan tombol beli tampil "Pembelian segera dibuka".
+  - variable: NEXT_PUBLIC_SITUS_DEV
+    value: "1"
+    availability: [BUILD, RUNTIME]

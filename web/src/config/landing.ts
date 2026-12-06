@@ -1,5 +1,6 @@
 import { PAKET_TERBUKA } from "@/config/akses";
 import { PRODUK, type IdProduk } from "@/config/produk";
+import { SITUS_DEV } from "@/config/build";
 
 /**
  * Isi landing page yang belum punya data asli di repo.
@@ -35,7 +36,7 @@ export const PENAWARAN: Penawaran[] = [
     harga: "Rp9.900",
     isi: [
       { judul: PRODUK["bundel-3to"].labelPaket, detail: "3 try out lengkap: TWK, TIU, dan TKP" },
-      { judul: "Ebook PDF Edisi 1", detail: "Soal, kunci, dan pembahasan ketiga paket untuk dibaca ulang" },
+      { judul: "Ebook PDF Edisi 1", detail: "Soal, kunci, dan pembahasan ketiga paket, juga bisa diunduh per paket" },
     ],
   },
   {
@@ -45,7 +46,7 @@ export const PENAWARAN: Penawaran[] = [
     harga: "Rp9.900",
     isi: [
       { judul: PRODUK["bundel-3to-2"].labelPaket, detail: "3 try out lengkap dengan soal yang berbeda dari Bundel 1" },
-      { judul: "Ebook PDF Edisi 2", detail: "Soal, kunci, dan pembahasan ketiga paket untuk dibaca ulang" },
+      { judul: "Ebook PDF Edisi 2", detail: "Soal, kunci, dan pembahasan ketiga paket, juga bisa diunduh per paket" },
     ],
   },
 ];
@@ -62,10 +63,12 @@ export const FITUR_BUNDEL: { judul: string; detail: string }[] = [
  * login → server membuat tautan bayar Mayar untuk akun itu → paket aktif otomatis setelah lunas.
  * `false` = tombol tampil nonaktif "Pembelian segera dibuka" (tidak ada tautan mati).
  * Nyalakan HANYA setelah backend + Mayar siap dan uji beli sungguhan lulus (docs/firebase.md).
+ * Situs dev (`SITUS_DEV`) selalu tertutup: functions-nya sama dengan produksi, jadi pesanan di sana
+ * akan jadi transaksi Mayar sungguhan.
  */
 export const PENJUALAN_DIBUKA: Record<IdProduk, boolean> = {
-  "bundel-3to": true,
-  "bundel-3to-2": true,
+  "bundel-3to": !SITUS_DEV,
+  "bundel-3to-2": !SITUS_DEV,
 };
 
 /**
