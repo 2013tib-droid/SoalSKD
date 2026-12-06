@@ -35,7 +35,7 @@ export const PENAWARAN: Penawaran[] = [
     harga: "Rp9.900",
     isi: [
       { judul: PRODUK["bundel-3to"].labelPaket, detail: "3 try out lengkap: TWK, TIU, dan TKP" },
-      { judul: "Ebook PDF Edisi 1", detail: "Soal, kunci, dan pembahasan ketiga paket untuk dibaca ulang" },
+      { judul: "Ebook PDF Edisi 1", detail: "Soal, kunci, dan pembahasan ketiga paket, juga bisa diunduh per paket" },
     ],
   },
   {
@@ -45,7 +45,7 @@ export const PENAWARAN: Penawaran[] = [
     harga: "Rp9.900",
     isi: [
       { judul: PRODUK["bundel-3to-2"].labelPaket, detail: "3 try out lengkap dengan soal yang berbeda dari Bundel 1" },
-      { judul: "Ebook PDF Edisi 2", detail: "Soal, kunci, dan pembahasan ketiga paket untuk dibaca ulang" },
+      { judul: "Ebook PDF Edisi 2", detail: "Soal, kunci, dan pembahasan ketiga paket, juga bisa diunduh per paket" },
     ],
   },
 ];

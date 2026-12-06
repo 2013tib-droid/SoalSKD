@@ -16,9 +16,10 @@
  *      nominal/produknya cocok. Webhook dan redirect browser hanya pemicu.
  *      Kode aktivasi tinggal cadangan (giveaway, kompensasi), dibuat lewat alat
  *      admin; kode tidak pernah dicatat di log.
- *   4. Ebook PDF per edisi ada di Storage privat (storage.rules menolak semua
+ *   4. Ebook PDF per edisi (dan PDF per paket) ada di Storage privat (storage.rules menolak semua
  *      client); `unduhEbook` memberi signed URL berumur pendek, hanya untuk
- *      pemilik paket dari bundel edisi yang diminta.
+ *      pemilik paket dari bundel edisi yang diminta; `unduhPdfPaket` hanya untuk
+ *      pemilik paket itu sendiri.
  *   5. Satu akun maksimal MAKS_PERANGKAT perangkat (`daftarPerangkat`,
  *      ./perangkat); soal berbayar, penilaian, dan ebook hanya untuk perangkat
  *      yang terdaftar.
@@ -47,7 +48,7 @@ import {
   terdaftar,
   untukKlien,
 } from './perangkat';
-import { EBOOK, isEdisi, isProduk, PRODUK, punyaEdisi, type IdEdisi } from './produk';
+import { EBOOK, isEdisi, isPaketPdf, isProduk, PDF_PAKET, PRODUK, punyaEdisi, punyaPaket, type IdEdisi } from './produk';
 
 initializeApp();
 const db = getFirestore();
@@ -236,16 +237,24 @@ export const unduhEbook = onCall(async (request) => {
   }
   await wajibPerangkatTerdaftar(uid, (request.data as { perangkat?: unknown } | undefined)?.perangkat);
 
-  const file = bucketEbook().file(ebook.path);
+  return tautanPdf('unduhEbook', ebook.path, ebook.namaFile, { uid, edisi });
+});
+
+/**
+ * Signed URL 10 menit untuk satu PDF di Storage privat, dipakai `unduhEbook` dan
+ * `unduhPdfPaket` SETELAH hak dan perangkat dicek. `sumber` hanya untuk log.
+ */
+async function tautanPdf(sumber: string, path: string, namaFile: string, catat: Record<string, string>) {
+  const file = bucketEbook().file(path);
   let ada = false;
   try {
     [ada] = await file.exists();
   } catch (e) {
-    logger.error('unduhEbook: Storage tidak bisa dibaca', { pesan: (e as Error).message });
+    logger.error(`${sumber}: Storage tidak bisa dibaca`, { pesan: (e as Error).message });
     throw new HttpsError('internal', 'Ebook belum bisa diambil. Coba lagi sebentar lagi.');
   }
   if (!ada) {
-    logger.error('unduhEbook: file belum diunggah', { path: ebook.path });
+    logger.error(`${sumber}: file belum diunggah`, { path });
     throw new HttpsError('not-found', 'Ebook sedang disiapkan. Coba lagi nanti, atau balas email pembelianmu.');
   }
 
@@ -255,16 +264,35 @@ export const unduhEbook = onCall(async (request) => {
       version: 'v4',
       action: 'read',
       expires: berakhir,
-      responseDisposition: `attachment; filename="${ebook.namaFile}"`,
+      responseDisposition: `attachment; filename="${namaFile}"`,
       responseType: 'application/pdf',
     });
-    logger.info('unduhEbook: tautan dibuat', { uid, edisi });
-    return { url, namaFile: ebook.namaFile, berakhirPada: berakhir };
+    logger.info(`${sumber}: tautan dibuat`, catat);
+    return { url, namaFile, berakhirPada: berakhir };
   } catch (e) {
     // Biasanya: service account function belum punya peran Service Account Token Creator.
-    logger.error('unduhEbook: gagal menandatangani URL', { pesan: (e as Error).message });
+    logger.error(`${sumber}: gagal menandatangani URL`, { pesan: (e as Error).message });
     throw new HttpsError('internal', 'Tautan unduhan belum bisa dibuat. Coba lagi sebentar lagi.');
   }
+}
+
+/**
+ * Tautan unduh PDF satu paket (`{ paket: 'p02', perangkat }`), tambahan di samping
+ * ebook edisi. Hanya untuk akun yang memiliki paket itu sendiri, dari perangkat terdaftar.
+ * Function terpisah supaya `unduhEbook` (dipakai situs produksi) tidak berubah perilaku.
+ */
+export const unduhPdfPaket = onCall(async (request) => {
+  const uid = wajibUid(request);
+  const data = request.data as { paket?: unknown; perangkat?: unknown } | undefined;
+  const paket = data?.paket;
+  if (!isPaketPdf(paket)) throw new HttpsError('invalid-argument', 'Paket tidak dikenal.');
+  const pdf = PDF_PAKET[paket];
+  const milik: unknown = (await db.doc(`users/${uid}`).get()).get('paket');
+  if (!punyaPaket(milik, paket)) {
+    throw new HttpsError('permission-denied', `PDF ${pdf.judul} ikut ${PRODUK[pdf.produk].judul}. Beli bundel itu dulu.`);
+  }
+  await wajibPerangkatTerdaftar(uid, data?.perangkat);
+  return tautanPdf('unduhPdfPaket', pdf.path, pdf.namaFile, { uid, paket });
 });
 
 // --- 3. Pembelian otomatis lewat Mayar ---------------------------------------

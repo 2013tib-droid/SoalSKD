@@ -331,6 +331,18 @@ lalu Console → **Storage → Create folder** `ebook` → buka folder → **Upl
 kalau perlu). Edisi 2 sama, dengan `p05.json p06.json p07.json` dari `../SoalSKD-bank`,
 `--judul "Edisi 2"`, dan nama `edisi-2.pdf`.
 
+**PDF per paket** (tambahan, sejak 2026-12-06): satu file per paket berbayar di
+`gs://<bucket>/ebook/paket/<id>.pdf`, diunduh lewat function `unduhPdfPaket` (hanya pemilik paket itu).
+
+```sh
+sh tools/unggah-ebook.sh soalskd-id.firebasestorage.app paket semua   # p02–p07
+sh tools/unggah-ebook.sh soalskd-id.firebasestorage.app paket p03     # satu paket
+sh tools/unggah-ebook.sh --cuma-buat paket semua                      # buat saja, di ebook/dist/paket/
+```
+
+Workflow "Unggah ke Storage" di `SoalSKD-bank` belum membuat PDF per paket; sampai diperbarui,
+pakai skrip di atas. Setiap kali soal berubah, buat ulang PDF edisi **dan** PDF paketnya.
+
 **Jangan** klik "Create new access token" atau membagikan tautan dari Console:
 tautan semacam itu berlaku selamanya dan bisa disebar.
 

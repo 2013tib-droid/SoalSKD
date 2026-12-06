@@ -16,6 +16,17 @@
 
 Status per 2026-11-25. Baca ini dulu di sesi baru.
 
+## PDF per paket (2026-12-06): butuh tindakan pemilik
+
+Kode selesai dan di branch utama (dev Pages `/development/main/`: hanya teks landing yang terlihat,
+tombol PDF butuh login jadi tidak tampil di dev statis). Ke produksi, urutannya wajib:
+
+1. Unggah PDF per paket: `sh tools/unggah-ebook.sh soalskd-id.firebasestorage.app paket semua`
+   (setelah bank kisi-kisi 2026 di-merge, supaya isinya versi baru).
+2. **Deploy backend** target `functions` (menambah `unduhPdfPaket`; `unduhEbook` tidak berubah).
+3. Baru merge ke `produksi`. Kalau terbalik, tombol Paket 02 dst. menjawab galat.
+4. Cek di situs pembeli dari HP: /try-out → Paket saya → Paket 02.
+
 ## Checkout Payment Link (2026-12-03): butuh tindakan pemilik
 
 Halaman bayar diganti dari Single Payment Request ke Payment Link per pesanan supaya nama pribadi

@@ -44,3 +44,16 @@ export function edisiMilik(milik: readonly string[] | null | undefined): IdEdisi
     (EBOOK_EDISI[e].paket as readonly string[]).some((p) => punya.includes(p)),
   );
 }
+
+/**
+ * PDF per paket, tambahan di samping edisi. Cermin `PDF_PAKET` di functions/src/produk.ts
+ * (semua paket berbayar, nama "Paket 02" dst.). Mengembalikan paket edisi ini yang dimiliki
+ * akun; haknya dicek lagi oleh Cloud Function `unduhPdfPaket` (hanya paket yang dimiliki).
+ */
+export function pdfPaketMilik(milik: readonly string[] | null | undefined, edisi: IdEdisi): string[] {
+  const punya = milik ?? [];
+  return (EBOOK_EDISI[edisi].paket as readonly string[]).filter((p) => punya.includes(p));
+}
+
+/** Nama tampil PDF paket, sama dengan judul di bank/katalog.json ("Paket 02"). */
+export const judulPdfPaket = (paket: string) => `Paket ${paket.slice(1)}`;

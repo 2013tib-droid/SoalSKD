@@ -32,9 +32,9 @@ Tidak ada: cookie buatan app, analytics, piksel, pelacak pihak ketiga (grep `ana
 | `activation_codes/{kode}`: `code`, `display`, `produk`, `batch: 'admin'`, `catatan`, `used`, `usedBy` (uid), `usedAt`, `createdAt`, `dicabut` | alat admin `functions/scripts/admin.mjs` | Firestore | kode cadangan (hadiah, kompensasi) | **belum ada aturan hapus** | `functions/src/hak.ts` |
 | `redeem_attempts/{uid}`: `failed`, `windowStart`, `lastAttemptAt` | function | Firestore | rem tebakan kode (10 gagal/jam) | dihapus saat tukar kode berhasil; selain itu tetap ada | `functions/src/index.ts` (`cekRem`, `catatGagal`) |
 | Jawaban saat dinilai, ID token | browser → server action | tidak disimpan (hanya diproses) | penilaian, cek hak paket | — | `web/src/app/ujian/[paket]/hasil/actions.ts`, `web/src/lib/akses-server.ts` |
-| Signed URL ebook | `unduhEbook` | tidak disimpan | unduh PDF (10 menit) | — | `functions/src/index.ts` |
+| Signed URL ebook (edisi dan per paket) | `unduhEbook`, `unduhPdfPaket` | tidak disimpan | unduh PDF (10 menit) | — | `functions/src/index.ts` |
 | Email verifikasi & reset sandi | Firebase Auth | Firebase | verifikasi email, lupa sandi | — | `web/src/components/akun/auth.tsx` |
-| Log yang ditulis app: `orderId`, `produk`, status/alasan verifikasi, `refs` webhook (id transaksi), status HTTP Mayar, `uid` dan `edisi` (unduh ebook), pesan galat | function | Cloud Logging | diagnosa | bawaan Cloud Logging (30 hari) | `functions/src/index.ts` (`logger.*`) |
+| Log yang ditulis app: `orderId`, `produk`, status/alasan verifikasi, `refs` webhook (id transaksi), status HTTP Mayar, `uid` dan `edisi`/`paket` (unduh ebook), pesan galat | function | Cloud Logging | diagnosa | bawaan Cloud Logging (30 hari) | `functions/src/index.ts` (`logger.*`) |
 | Log permintaan platform: IP, user agent, URL, waktu | Cloud Run (App Hosting, Functions v2) | Cloud Logging | bawaan platform | bawaan Cloud Logging (30 hari) | — |
 
 Tidak pernah ditulis ke log: kode aktivasi, API key dan token webhook Mayar, email pembeli. Tidak ada email yang dikirim app sendiri (Gmail/SMTP dihapus 2026-11-24). Tidak diterima: data kartu/rekening/e-wallet (diproses Mayar).

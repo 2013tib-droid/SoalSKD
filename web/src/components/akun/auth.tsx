@@ -78,6 +78,8 @@ type NilaiAkun = {
   muatPembelian: () => Promise<Pembelian[]>;
   /** Signed URL ebook PDF satu edisi (±10 menit) dari Cloud Function `unduhEbook`; server yang mengecek hak edisi itu. */
   unduhEbook: (edisi: IdEdisi) => Promise<{ url: string; namaFile: string }>;
+  /** Signed URL PDF satu paket (±10 menit) dari Cloud Function `unduhPdfPaket`; server mengecek paket itu dimiliki. */
+  unduhPdfPaket: (paket: string) => Promise<{ url: string; namaFile: string }>;
   /** Galat dari alur pindah-halaman Google, ditampilkan di /masuk. */
   galatGoogle: string | null;
   /** Batas perangkat per akun: status perangkat ini. */
@@ -330,6 +332,14 @@ export function PenyediaAkun({ children }: { children: ReactNode }) {
           "unduhEbook",
         );
         return (await minta({ edisi, perangkat: idPerangkat() })).data;
+      },
+      async unduhPdfPaket(paket) {
+        const [{ functions }, { httpsCallable }] = await Promise.all([ambilFirebase(), import("firebase/functions")]);
+        const minta = httpsCallable<{ paket: string; perangkat: string | null }, { url: string; namaFile: string }>(
+          functions,
+          "unduhPdfPaket",
+        );
+        return (await minta({ paket, perangkat: idPerangkat() })).data;
       },
     }),
     [status, pengguna, paket, galatGoogle, muatPaket, perangkat, daftarkanPerangkat],
